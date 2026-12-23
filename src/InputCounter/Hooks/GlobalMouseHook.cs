@@ -11,7 +11,7 @@ namespace InputCounter.Hooks;
 /// <para />
 /// Source: <a href="https://github.com/rvknth043/Global-Low-Level-Key-Board-And-Mouse-Hook">rvknth043/Global-Low-Level-Key-Board-And-Mouse-Hook</a>
 /// </summary>
-internal sealed class GlobalMouseHook
+internal sealed class GlobalMouseHook : IDisposable
 {
     private delegate IntPtr LowLevelMouseProc(int nCode, IntPtr wParam, IntPtr lParam);
 
@@ -29,9 +29,10 @@ internal sealed class GlobalMouseHook
     private static extern IntPtr GetModuleHandle(string lpModuleName);
 
     private const int WhMouseLl = 14;
-    private static IntPtr _hookId = IntPtr.Zero;
-
+    
     private readonly LowLevelMouseProc _hook;
+    private IntPtr _hookId = IntPtr.Zero;
+    private bool _disposed;
 
     /// <summary>
     /// Occurs when a mouse event raised like a button click
@@ -51,6 +52,11 @@ internal sealed class GlobalMouseHook
     /// </summary>
     internal void Start()
     {
+        ObjectDisposedException.ThrowIf(_disposed, this);
+
+        if (_hookId != IntPtr.Zero)
+            return;
+        
         _hookId = SetHook(_hook);
     }
 
@@ -59,7 +65,11 @@ internal sealed class GlobalMouseHook
     /// </summary>
     internal void Stop()
     {
+        if (_hookId == IntPtr.Zero)
+            return;
+        
         UnhookWindowsHookEx(_hookId);
+        _hookId = IntPtr.Zero;
     }
 
     /// <summary>
@@ -101,11 +111,14 @@ internal sealed class GlobalMouseHook
         return CallNextHookEx(_hookId, nCode, wParam, lParam);
     }
 
-    /// <summary>
-    /// Finalizer
-    /// </summary>
-    ~GlobalMouseHook()
+    /// <inheritdoc />
+    public void Dispose()
     {
+        if (_disposed)
+            return;
+
         Stop();
+
+        _disposed = true;
     }
 }

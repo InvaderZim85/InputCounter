@@ -6,12 +6,17 @@ using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Input;
 using InputCounter.Common.Enums;
+using InputCounter.Common.Hook;
 using InputCounter.Data;
 using InputCounter.Hooks;
 using InputCounter.Model;
 using InputCounter.Model.Stats;
 using Microsoft.EntityFrameworkCore;
 using Serilog;
+
+using System.Linq;
+using System.Timers;
+
 using Timer = System.Timers.Timer;
 
 namespace InputCounter.Business;
@@ -19,7 +24,7 @@ namespace InputCounter.Business;
 /// <summary>
 /// Provides the functions for the interaction with the data
 /// </summary>
-internal sealed class DataManager
+internal sealed class DataManager : IDisposable
 {
     #region Events
 
@@ -80,6 +85,16 @@ internal sealed class DataManager
     private bool _stopRequested;
 
     /// <summary>
+    /// Contains the value which indicates whether the manager was started.
+    /// </summary>
+    private bool _started;
+
+    /// <summary>
+    /// Contains the value which indicates whether the manager was disposed.
+    /// </summary>
+    private bool _disposed;
+
+    /// <summary>
     /// The start date for the keyboard (needed for the day switch)
     /// </summary>
     private DateTime _startDateKeyboard;
@@ -113,8 +128,36 @@ internal sealed class DataManager
         var context = new AppDbContext();
         context.Database.Migrate();
 
+        _statsTimer.Elapsed += StatsTimerOnElapsed;
+        
         _startDateKeyboard = DateTime.Now;
         _startDateMouse = DateTime.Now;
+    }
+
+    /// <summary>
+    /// Handles the statistics timer elapsed event and refreshes the current statistics.
+    /// </summary>
+    /// <param name="sender">The object that raised the elapsed event.</param>
+    /// <param name="e">The elapsed event data.</param>
+    private async void StatsTimerOnElapsed(object? sender, ElapsedEventArgs e)
+    {
+        try
+        {
+            // Disable the timer
+            _statsTimer.Enabled = false;
+
+            // Update the statistics
+            await LoadStatisticsAsync();
+        }
+        catch (Exception ex)
+        {
+            Log.Error(ex, "Error while loading statistics.");
+        }
+        finally
+        {
+            if (!_stopRequested && !_disposed)
+                _statsTimer.Enabled = true;
+        }
     }
 
     #region General
@@ -139,57 +182,48 @@ internal sealed class DataManager
     /// </summary>
     public void Start()
     {
+        ObjectDisposedException.ThrowIf(_disposed, this);
+
+        if (_started)
+            return;
+        
         try
         {
+            _stopRequested = false;
+            
             // Step 1: Add the consumer
-            _threads.Add(new Thread(ConsumeKeyboardQueue));
-            _threads.Add(new Thread(ConsumeMouseQueue));
+            _threads.Add(new Thread(ConsumeKeyboardQueue)
+            {
+                IsBackground = true,
+                Name = "Keyboard queue consumer"
+            });
+            
+            _threads.Add(new Thread(ConsumeMouseQueue)
+            {
+                IsBackground = true,
+                Name = "Mouse queue consumer"
+            });
 
             // Step 2: Add the hooks
             _keyboardHook = new GlobalKeyboardHook();
             _mouseHook = new GlobalMouseHook();
 
             // Step 2.1: Add the methods of the hooks
-            _keyboardHook.KeyPressed += (_, e) =>
-            {
-                AddKey(e.Key);
-                KeyboardClicked?.Invoke(this, e);
-            };
+            _keyboardHook.KeyPressed += OnKeyboardHookOnKeyPressed;
+            _mouseHook.MouseEvent += OnMouseHookOnMouseEvent;
 
-            _mouseHook.MouseEvent += (_, e) =>
-            {
-                if (e.Action is not (MouseActionType.LeftButtonDown or MouseActionType.RightButtonDown))
-                    return;
-
-                AddMouseAction(e.Action);
-                MouseClicked?.Invoke(this, EventArgs.Empty);
-            };
-
-            // Step 3: Add the stats timer
-            _statsTimer.Elapsed += async (_, _) =>
-            {
-                // Disable the timer
-                _statsTimer.Enabled = false;
-
-                // Update the statistics
-                await LoadStatisticsAsync();
-
-                // Enable the timer
-                _statsTimer.Enabled = true;
-            };
-
-            // Step 4: Start the consumer
+            // Step 3: Start the consumer
             foreach (var thread in _threads)
-            {
                 thread.Start();
-            }
 
-            // Step 5: Start the hooks
+            // Step 4: Start the hooks
             _keyboardHook.Start();
             _mouseHook.Start();
 
-            // Step 6: Start the stats timer
+            // Step 5: Start the stats timer
             _statsTimer.Start();
+
+            _started = true;
         }
         catch (Exception ex)
         {
@@ -201,17 +235,55 @@ internal sealed class DataManager
     }
 
     /// <summary>
+    /// Handles mouse hook events by recording left and right button press actions and notifying subscribers when a mouse click is detected.
+    /// </summary>
+    /// <param name="_">The source of the event.</param>
+    /// <param name="e">The mouse event data containing the detected mouse action.</param>
+    private void OnMouseHookOnMouseEvent(object? _, CustomMouseEventArgs e)
+    {
+        if (e.Action is not (MouseActionType.LeftButtonDown or MouseActionType.RightButtonDown)) 
+            return;
+
+        AddMouseAction(e.Action);
+        MouseClicked?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>
+    /// Handles a key press event from the global keyboard hook, records the pressed key, and raises the keyboard click notification.
+    /// </summary>
+    /// <param name="_">The event sender, which is not used.</param>
+    /// <param name="e">The event data containing the pressed key.</param>
+    private void OnKeyboardHookOnKeyPressed(object? _, KeyPressedArgs e)
+    {
+        AddKey(e.Key);
+        KeyboardClicked?.Invoke(this, e);
+    }
+
+    /// <summary>
     /// Stops the queue consumer and the hooks
     /// </summary>
     public void Stop()
     {
+        if (!_started)
+            return;
+        
         // Step 1: Stop the statistics timer
         _statsTimer.Stop();
-        _statsTimer.Dispose();
 
         // Step 2: Stop the hooks
-        _keyboardHook?.Stop();
-        _mouseHook?.Stop();
+        if (_keyboardHook is not null)
+        {
+            _keyboardHook.KeyPressed -= OnKeyboardHookOnKeyPressed;
+            _keyboardHook.Dispose();
+            _keyboardHook = null;
+        }
+
+        if (_mouseHook is not null)
+        {
+            _mouseHook.MouseEvent -= OnMouseHookOnMouseEvent;
+            _mouseHook.Dispose();
+            _mouseHook = null;
+        }
 
         // Step 3: Wait until the queues are empty
         while (!_keyboardQueue.IsEmpty || !_mouseQueue.IsEmpty)
@@ -220,8 +292,14 @@ internal sealed class DataManager
         // Step 4: Stop the consumer
         _stopRequested = true;
 
-        // Step 5: Clear the thread list
+        // Step 5: Wait for the consumer threads to stop
+        foreach (var thread in _threads.Where(thread => thread.IsAlive))
+            thread.Join(TimeSpan.FromSeconds(2));
+        
+        // Step 6: Clear the thread list
         _threads.Clear();
+
+        _started = false;
     }
 
     #endregion
@@ -396,4 +474,22 @@ internal sealed class DataManager
     }
 
     #endregion
+
+    /// <inheritdoc />
+    public void Dispose()
+    {
+        if (_disposed)
+            return;
+        
+        Stop();
+
+        _statsTimer.Elapsed -= StatsTimerOnElapsed;
+        _statsTimer.Dispose();
+
+        KeyboardClicked = null;
+        MouseClicked = null;
+        StatsUpdated = null;
+
+        _disposed = true;
+    }
 }

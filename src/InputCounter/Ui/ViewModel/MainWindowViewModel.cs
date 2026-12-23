@@ -15,7 +15,7 @@ namespace InputCounter.Ui.ViewModel;
 /// <summary>
 /// Provides the logic for <see cref="MainWindow"/>
 /// </summary>
-internal sealed partial class MainWindowViewModel : ViewModelBase
+internal sealed partial class MainWindowViewModel : ViewModelBase, IDisposable
 {
     /// <summary>
     /// The instance for the interaction with the data
@@ -162,6 +162,22 @@ internal sealed partial class MainWindowViewModel : ViewModelBase
     /// </summary>
     public void CloseViewModel()
     {
-        _dataManager.Stop();
+        Dispose();
+    }
+
+    /// <summary>
+    /// Indicates whether the view model has already been disposed.
+    /// </summary>
+    private bool _disposed;
+
+    /// <inheritdoc />
+    public void Dispose()
+    {
+        if (_disposed)
+            return;
+        
+        _dataManager.Dispose();
+
+        _disposed = true;
     }
 }

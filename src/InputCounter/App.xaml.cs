@@ -1,8 +1,9 @@
-﻿using System.Windows;
-using InputCounter.Common;
+﻿using InputCounter.Common;
 using InputCounter.Ui.View;
 
 using Serilog;
+
+using System.Windows;
 
 namespace InputCounter;
 
@@ -40,8 +41,16 @@ public partial class App : Application
     private void App_OnExit(object sender, ExitEventArgs e)
     {
         Log.CloseAndFlush();
+
+        try
+        {
+            if (_mainWindow != null)
+                Helper.SaveWindowPosition(_mainWindow);
+        }
+        finally
+        {
+            Log.CloseAndFlush();
+        }
         
-        if (_mainWindow != null)
-            Helper.SaveWindowPosition(_mainWindow);
     }
 }
