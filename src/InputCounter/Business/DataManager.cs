@@ -279,14 +279,14 @@ internal sealed class DataManager : IDisposable
     /// </summary>
     public void Stop()
     {
-        StopAsync().GetAwaiter().GetResult();
+        StopAsync().ConfigureAwait(false).GetAwaiter().GetResult();
     }
     
     /// <summary>
     /// Stops the queue consumer and the hooks asynchronously.
     /// </summary>
     /// <returns>The awaitable task.</returns>
-    private async Task StopAsync()
+    public async Task StopAsync()
     {
         if (!_started)
             return;
@@ -310,15 +310,26 @@ internal sealed class DataManager : IDisposable
         }
 
         // Step 3: Wait until the queues are empty
-        while (!_keyboardQueue.IsEmpty || !_mouseQueue.IsEmpty)
-            await Task.Delay(TimeSpan.FromMilliseconds(10));
+        var queueDrainTimeout = TimeSpan.FromSeconds(5);
+        var stopWaitingAt = DateTime.UtcNow.Add(queueDrainTimeout);
+
+        while ((!_keyboardQueue.IsEmpty || !_mouseQueue.IsEmpty) && DateTime.UtcNow < stopWaitingAt)
+            await Task.Delay(TimeSpan.FromMilliseconds(10)).ConfigureAwait(false);
+        
+        if (!_keyboardQueue.IsEmpty || !_mouseQueue.IsEmpty)
+        {
+            Log.Warning(
+                "Stopped waiting for queues to drain. Keyboard queue empty: {KeyboardQueueEmpty}, Mouse queue empty: {MouseQueueEmpty}",
+                _keyboardQueue.IsEmpty,
+                _mouseQueue.IsEmpty);
+        }
 
         // Step 4: Stop the consumer
         _stopRequested = true;
-        await _consumerCancellationTokenSource?.CancelAsync()!;
+        _consumerCancellationTokenSource?.Cancel();
 
         // Step 5: Wait for the consumer threads to stop
-        await WaitForConsumerTasksAsync();
+        await WaitForConsumerTasksAsync().ConfigureAwait(false);
         
         // Step 6: Clear the thread list
         _consumerCancellationTokenSource?.Dispose();
@@ -348,7 +359,7 @@ internal sealed class DataManager : IDisposable
 
         try
         {
-            await Task.WhenAll(runningTasks);
+            await Task.WhenAll(runningTasks).ConfigureAwait(false);
         }
         catch (OperationCanceledException)
         {
@@ -439,11 +450,9 @@ internal sealed class DataManager : IDisposable
                 await using var context = new AppDbContext();
                 
                 while (_keyboardQueue.TryDequeue(out var key))
-                {
-                    await context.InsertKeyAsync(key, cancellationToken);
-                }
+                    await context.InsertKeyAsync(key, cancellationToken).ConfigureAwait(false);
 
-                await Task.Delay(QueuePollingInterval, cancellationToken);
+                await Task.Delay(QueuePollingInterval, cancellationToken).ConfigureAwait(false);
             }
         }
         catch (OperationCanceledException)
@@ -468,13 +477,11 @@ internal sealed class DataManager : IDisposable
             while (!cancellationToken.IsCancellationRequested)
             {
                 await using var context = new AppDbContext();
-                
-                while (_mouseQueue.TryDequeue(out var message))
-                {
-                    await context.InsertMouseActionAsync(message, cancellationToken);
-                }
 
-                await Task.Delay(QueuePollingInterval, cancellationToken);
+                while (_mouseQueue.TryDequeue(out var message))
+                    await context.InsertMouseActionAsync(message, cancellationToken).ConfigureAwait(false);
+
+                await Task.Delay(QueuePollingInterval, cancellationToken).ConfigureAwait(false);
             }
         }
         catch (OperationCanceledException)

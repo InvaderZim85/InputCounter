@@ -7,6 +7,8 @@ using Serilog;
 using System;
 using System.Runtime.CompilerServices;
 using System.Threading.Tasks;
+using System.Windows;
+using System.Windows.Threading;
 
 namespace InputCounter.Ui.ViewModel;
 
@@ -28,6 +30,38 @@ internal abstract class ViewModelBase : ObservableObject
         _dialogCoordinator = DialogCoordinator.Instance;
     }
 
+    /// <summary>
+    /// Runs the specified action on the UI thread.
+    /// </summary>
+    /// <param name="action">The action to run.</param>
+    protected void RunOnUiThread(Action action)
+    {
+        var dispatcher = Application.Current?.Dispatcher;
+
+        if (dispatcher is null || dispatcher.CheckAccess())
+        {
+            action();
+            return;
+        }
+
+        dispatcher.Invoke(action);
+    }
+
+    /// <summary>
+    /// Runs the specified asynchronous action on the UI thread.
+    /// </summary>
+    /// <param name="action">The action to run.</param>
+    /// <returns>The awaitable task.</returns>
+    protected Task RunOnUiThreadAsync(Func<Task> action)
+    {
+        var dispatcher = Application.Current?.Dispatcher;
+
+        if (dispatcher is null || dispatcher.CheckAccess())
+            return action();
+
+        return dispatcher.InvokeAsync(action, DispatcherPriority.Normal).Task.Unwrap();
+    }
+    
     /// <summary>
     /// Shows an error message
     /// </summary>
@@ -55,4 +89,6 @@ internal abstract class ViewModelBase : ObservableObject
 
         return controller;
     }
+    
+    
 }

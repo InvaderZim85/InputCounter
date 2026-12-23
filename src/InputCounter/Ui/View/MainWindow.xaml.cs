@@ -11,6 +11,11 @@ namespace InputCounter.Ui.View;
 public partial class MainWindow : MetroWindow
 {
     /// <summary>
+    /// Indicates whether the asynchronous close operation is already running.
+    /// </summary>
+    private bool _isClosing;
+    
+    /// <summary>
     /// Creates a new instance of the <see cref="MainWindow"/>
     /// </summary>
     public MainWindow()
@@ -37,12 +42,18 @@ public partial class MainWindow : MetroWindow
     /// </summary>
     /// <param name="sender">The <see cref="MainWindow"/></param>
     /// <param name="e">The event arguments</param>
-    private void MainWindow_OnClosing(object? sender, CancelEventArgs e)
+    private async void MainWindow_OnClosing(object? sender, CancelEventArgs e)
     {
+        if (_isClosing)
+            return;
+
+        e.Cancel = true;
+        _isClosing = true;
+        
         if (DataContext is MainWindowViewModel viewModel)
-        {
-            viewModel.CloseViewModel();
-        }
+            await viewModel.CloseViewModelAsync();
+
+        Close();
     }
 
     /// <summary>

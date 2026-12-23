@@ -37,14 +37,18 @@ internal sealed partial class MainWindowViewModel : ViewModelBase, IDisposable
     [RelayCommand]
     private void ShowData()
     {
-        if (ViewProperties.AlwaysOnTop && Application.Current.MainWindow != null)
-            Application.Current.MainWindow.Topmost = false;
+        RunOnUiThread(() =>
+        {
+            if (ViewProperties.AlwaysOnTop && Application.Current.MainWindow != null)
+                Application.Current.MainWindow.Topmost = false;
 
-        var dialog = new DataWindow { Owner = Application.Current.MainWindow };
-        dialog.ShowDialog();
+            var dialog = new DataWindow { Owner = Application.Current.MainWindow };
+            dialog.ShowDialog();
 
-        if (ViewProperties.AlwaysOnTop && Application.Current.MainWindow != null)
-            Application.Current.MainWindow.Topmost = true;
+            if (ViewProperties.AlwaysOnTop && Application.Current.MainWindow != null)
+                Application.Current.MainWindow.Topmost = true;
+        });
+
     }
     #endregion
 
@@ -59,29 +63,11 @@ internal sealed partial class MainWindowViewModel : ViewModelBase, IDisposable
             ViewProperties.WindowHeader = $"Input Counter - v{Assembly.GetExecutingAssembly().GetName().Version}";
 
             // Add the events
-            _dataManager.KeyboardClicked += (_, _) =>
-            {
-                SetValues(StatisticType.Keyboard);
-            };
+            _dataManager.KeyboardClicked += OnDataManagerOnKeyboardClicked;
 
-            _dataManager.MouseClicked += (_, _) =>
-            {
-                SetValues(StatisticType.Mouse);
-            };
+            _dataManager.MouseClicked += OnDataManagerOnMouseClicked;
 
-            _dataManager.StatsUpdated += (_, _) =>
-            {
-                ViewProperties.KeyboardStats = _dataManager.Statistics.KeyboardStats;
-                ViewProperties.MouseStats = _dataManager.Statistics.MouseStats;
-
-                ViewProperties.StatsHeader = $"Statistics - Last update: {DateTime.Now:dd.MM.yyyy HH:mm:ss}";
-                ViewProperties.StatsHeaderKeyboard = string.IsNullOrEmpty(ViewProperties.KeyboardStats.DateRange)
-                    ? "Keyboard"
-                    : $"Keyboard {ViewProperties.KeyboardStats.DateRange}";
-                ViewProperties.StatsHeaderMouse = string.IsNullOrEmpty(ViewProperties.MouseStats.DateRange)
-                    ? "Mouse"
-                    : $"Mouse {ViewProperties.MouseStats.DateRange}";
-            };
+            _dataManager.StatsUpdated += OnDataManagerOnStatsUpdated;
 
             _dataManager.Start();
         }
@@ -89,6 +75,53 @@ internal sealed partial class MainWindowViewModel : ViewModelBase, IDisposable
         {
             await ShowErrorAsync(ex);
         }
+    }
+
+    /// <summary>
+    /// Handles updated statistics notifications and refreshes the displayed statistics on the UI thread.
+    /// </summary>
+    /// <param name="o">The source of the event.</param>
+    /// <param name="eventArgs">The event data.</param>
+    private void OnDataManagerOnStatsUpdated(object? o, EventArgs eventArgs)
+    {
+        RunOnUiThread(UpdateStatisticsValues);
+    }
+
+    /// <summary>
+    /// Refreshes the displayed keyboard and mouse statistics and updates the statistics header text.
+    /// </summary>
+    private void UpdateStatisticsValues()
+    {
+        ViewProperties.KeyboardStats = _dataManager.Statistics.KeyboardStats;
+        ViewProperties.MouseStats = _dataManager.Statistics.MouseStats;
+
+        ViewProperties.StatsHeader = $"Statistics - Last update: {DateTime.Now:dd.MM.yyyy HH:mm:ss}";
+        ViewProperties.StatsHeaderKeyboard = string.IsNullOrEmpty(ViewProperties.KeyboardStats.DateRange)
+            ? "Keyboard"
+            : $"Keyboard {ViewProperties.KeyboardStats.DateRange}";
+        ViewProperties.StatsHeaderMouse = string.IsNullOrEmpty(ViewProperties.MouseStats.DateRange)
+            ? "Mouse"
+            : $"Mouse {ViewProperties.MouseStats.DateRange}";
+    }
+
+    /// <summary>
+    /// Handles a mouse click event from the data manager and updates the mouse statistics on the UI thread.
+    /// </summary>
+    /// <param name="o">The source of the event.</param>
+    /// <param name="eventArgs">The event data.</param>
+    private void OnDataManagerOnMouseClicked(object? o, EventArgs eventArgs)
+    {
+        RunOnUiThread(() => SetValues(StatisticType.Mouse));
+    }
+
+    /// <summary>
+    /// Handles keyboard click notifications from the data manager and updates the keyboard statistics.
+    /// </summary>
+    /// <param name="o">The source of the event.</param>
+    /// <param name="eventArgs">The event data.</param>
+    private void OnDataManagerOnKeyboardClicked(object? o, EventArgs eventArgs)
+    {
+        RunOnUiThread(() => SetValues(StatisticType.Keyboard));
     }
 
     /// <summary>
@@ -143,11 +176,16 @@ internal sealed partial class MainWindowViewModel : ViewModelBase, IDisposable
             
             // Load / set the counts
             await _dataManager.LoadCountsAsync();
-            SetValues(StatisticType.Keyboard);
-            SetValues(StatisticType.Mouse);
+            
+            RunOnUiThread(() =>
+            {
+                SetValues(StatisticType.Keyboard);
+                SetValues(StatisticType.Mouse);    
+            });
 
             // Load the statistics
             await _dataManager.LoadStatisticsAsync();
+            RunOnUiThread(UpdateStatisticsValues);
         }
         catch (Exception ex)
         {
@@ -157,6 +195,15 @@ internal sealed partial class MainWindowViewModel : ViewModelBase, IDisposable
         {
             await controller.CloseAsync();
         }
+    }
+
+    /// <summary>
+    /// Occurs when the view model will be closed.
+    /// </summary>
+    /// <returns>The awaitable task.</returns>
+    public async Task CloseViewModelAsync()
+    {
+        await DisposeAsync();
     }
 
     /// <summary>
@@ -172,14 +219,39 @@ internal sealed partial class MainWindowViewModel : ViewModelBase, IDisposable
     /// </summary>
     private bool _disposed;
 
+    /// <summary>
+    /// Disposes the view model asynchronously.
+    /// </summary>
+    /// <returns>The awaitable task.</returns>
+    private async Task DisposeAsync()
+    {
+        if (_disposed)
+            return;
+
+        _dataManager.KeyboardClicked -= OnDataManagerOnKeyboardClicked;
+        _dataManager.MouseClicked -= OnDataManagerOnMouseClicked;
+        _dataManager.StatsUpdated -= OnDataManagerOnStatsUpdated;
+
+        await _dataManager.StopAsync();
+
+        _dataManager.Dispose();
+
+        _disposed = true;
+    }
+
     /// <inheritdoc />
     public void Dispose()
     {
         if (_disposed)
             return;
+
+        _dataManager.KeyboardClicked -= OnDataManagerOnKeyboardClicked;
+        _dataManager.MouseClicked -= OnDataManagerOnMouseClicked;
+        _dataManager.StatsUpdated -= OnDataManagerOnStatsUpdated;
         
         _dataManager.Dispose();
 
         _disposed = true;
     }
+
 }
