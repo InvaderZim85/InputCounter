@@ -10,7 +10,7 @@ namespace InputCounter.Ui.ViewModel;
 /// <summary>
 /// Provides the base functions of a view model
 /// </summary>
-internal class ViewModelBase : ObservableObject
+internal abstract class ViewModelBase : ObservableObject
 {
     /// <summary>
     /// The instance of the mah apps dialog coordinator

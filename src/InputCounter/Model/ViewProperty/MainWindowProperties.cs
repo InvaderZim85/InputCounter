@@ -15,123 +15,111 @@ internal sealed partial class MainWindowProperties : ObservableObject
     /// Gets or sets the total count of the keyboard
     /// </summary>
     [ObservableProperty]
-    private string _totalCountKeyboard = string.Empty;
+    public partial string TotalCountKeyboard { get; set; } = string.Empty;
 
     /// <summary>
     /// Gets or sets the percentage of the total count
     /// </summary>
     [ObservableProperty]
-    private string _totalCountPercentageKeyboard = string.Empty;
+    public partial string TotalCountPercentageKeyboard { get; set; } = string.Empty;
 
     /// <summary>
     /// Gets or sets the previous count of the keyboard
     /// </summary>
-    [ObservableProperty] 
-    private string _previousCountKeyboard = string.Empty;
+    [ObservableProperty]
+    public partial string PreviousCountKeyboard { get; set; } = string.Empty;
 
     /// <summary>
     /// Gets or sets the max progress value
     /// </summary>
     [ObservableProperty]
-    private int _progressMaxKeyboard = 100;
+    public partial int ProgressMaxKeyboard { get; set; } = 100;
 
     /// <summary>
     /// Gets or sets the current progress of the keyboard
     /// </summary>
     [ObservableProperty]
-    private int _progressCurrentKeyboard;
+    public partial int ProgressCurrentKeyboard { get; set; }
 
     /// <summary>
     /// Gets or sets the keyboard stats
     /// </summary>
     [ObservableProperty]
-    private KeyboardStats _keyboardStats = new();
+    public partial KeyboardStats KeyboardStats { get; set; } = new();
+    
     #endregion
 
     #region Mouse
+
     /// <summary>
     /// Gets or sets the total count of the keyboard
     /// </summary>
-    [ObservableProperty] 
-    private string _totalCountMouse = string.Empty;
+    [ObservableProperty]
+    public partial string TotalCountMouse { get; set; } = string.Empty;
 
     /// <summary>
     /// Gets or sets the total count in percentage for the mouse
     /// </summary>
     [ObservableProperty]
-    private string _totalCountPercentageMouse = string.Empty;
+    public partial string TotalCountPercentageMouse { get; set; } = string.Empty;
 
     /// <summary>
     /// Gets or sets the previous count of the keyboard
     /// </summary>
     [ObservableProperty]
-    private string _previousCountMouse = string.Empty;
+    public partial string PreviousCountMouse { get; set; } = string.Empty;
 
     /// <summary>
     /// Gets or sets the max progress of the mouse
     /// </summary>
     [ObservableProperty]
-    private int _progressMaxMouse = 100;
+    public partial int ProgressMaxMouse { get; set; } = 100;
 
     /// <summary>
     /// Gets or sets the current progress of the mouse
     /// </summary>
-    private int _progressCurrentMouse;
-
-    /// <summary>
-    /// Gets or sets the current progress of the mouse
-    /// </summary>
-    public int ProgressCurrentMouse
-    {
-        get => _progressCurrentMouse;
-        set => SetProperty(ref _progressCurrentMouse, value);
-    }
+    [ObservableProperty]
+    public partial int ProgressCurrentMouse { get; set; }
 
     /// <summary>
     /// Gets or sets the mouse statistics
     /// </summary>
-    private MouseStats _mouseStats = new();
+    [ObservableProperty]
+    public partial MouseStats MouseStats { get; set; } = new();
 
-    /// <summary>
-    /// Gets or sets the mouse statistics
-    /// </summary>
-    public MouseStats MouseStats
-    {
-        get => _mouseStats;
-        set => SetProperty(ref _mouseStats, value);
-    }
     #endregion
 
     #region General
+
     /// <summary>
     /// Gets or sets the window header
     /// </summary>
     [ObservableProperty]
-    private string _windowHeader = "Input Counter";
+    public partial string WindowHeader { get; set; } = "Input Counter";
 
     /// <summary>
     /// Gets or sets the stats header
     /// </summary>
-    [ObservableProperty] 
-    private string _statsHeader = "Statistics";
+    [ObservableProperty]
+    public partial string StatsHeader { get; set; } = "Statistics";
 
     /// <summary>
     /// Gets or sets the header of the keyboard stats
     /// </summary>
-    [ObservableProperty] 
-    private string _statsHeaderKeyboard = "Keyboard";
+    [ObservableProperty]
+    public partial string StatsHeaderKeyboard { get; set; } = "Keyboard";
 
     /// <summary>
     /// Gets or sets the header of hte mouse stats
     /// </summary>
     [ObservableProperty] 
-    private string _statsHeaderMouse = "Mouse";
+    public partial string StatsHeaderMouse { get; set; } = "Mouse";
 
     /// <summary>
     /// Gets or sets the value which indicates if the application should be always on top
     /// </summary>
     [ObservableProperty]
-    private bool _alwaysOnTop;
+    public partial bool AlwaysOnTop { get; set; }
 
     /// <summary>
     /// Occurs when the value of <see cref="AlwaysOnTop"/> was changed.

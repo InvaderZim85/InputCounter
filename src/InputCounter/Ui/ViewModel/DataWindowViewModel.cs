@@ -1,13 +1,13 @@
-﻿using CommunityToolkit.Mvvm.Input;
+﻿using CommunityToolkit.Mvvm.ComponentModel;
+
 using InputCounter.Business;
 using InputCounter.Common;
 using InputCounter.Model;
+
 using System;
 using System.Collections.ObjectModel;
 using System.Linq;
 using System.Threading.Tasks;
-using System.Windows.Input;
-using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace InputCounter.Ui.ViewModel;
 
@@ -25,31 +25,31 @@ internal sealed partial class DataWindowViewModel : ViewModelBase
     /// Gets or sets the click count.
     /// </summary>
     [ObservableProperty]
-    private ObservableCollection<KeyboardClickCountDbModel> _keyboardClickCount = [];
+    public partial ObservableCollection<KeyboardClickCountDbModel> KeyboardClickCount { get; private set; } = [];
 
     /// <summary>
     /// Gets or sets the average keyboard click count
     /// </summary>
     [ObservableProperty]
-    private int _averageKeyboardClickCount;
+    public partial int AverageKeyboardClickCount { get; set; }
 
     /// <summary>
     /// Gets or sets the keyboard list
     /// </summary>
     [ObservableProperty]
-    private ObservableCollection<KeyboardKeyCountDbModel> _keyList = [];
+    public partial ObservableCollection<KeyboardKeyCountDbModel> KeyList { get; private set; } = [];
 
     /// <summary>
     /// Gets or sets the mouse click count
     /// </summary>
     [ObservableProperty]
-    private ObservableCollection<MouseClickCountDbModel> _mouseClickCount = [];
+    public partial ObservableCollection<MouseClickCountDbModel> MouseClickCount { get; private set; } = [];
 
     /// <summary>
     /// Gets or sets the average mouse click count
     /// </summary>
     [ObservableProperty] 
-    private int _averageMouseClickCount;
+    public partial int AverageMouseClickCount { get; set; }
 
     /// <summary>
     /// Loads the data

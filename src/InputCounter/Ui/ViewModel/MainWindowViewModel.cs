@@ -21,12 +21,12 @@ internal sealed partial class MainWindowViewModel : ViewModelBase
     /// </summary>
     private readonly DataManager _dataManager = new();
 
-    /// <summary>
-    /// Gets or sets the properties which are used by the <see cref="MainWindow"/>
-    /// </summary>
+    // /// <summary>
+    // /// Gets or sets the properties which are used by the <see cref="MainWindow"/>
+    // /// </summary>
     [ObservableProperty]
-    private MainWindowProperties _viewProperties = new();
-
+    public partial MainWindowProperties ViewProperties { get; private set; } = new();
+    
     #region Commands
 
     /// <summary>
