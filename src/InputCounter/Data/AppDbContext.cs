@@ -7,6 +7,9 @@ using InputCounter.Common.Enums;
 using InputCounter.Model;
 using InputCounter.Model.Stats;
 using Microsoft.EntityFrameworkCore;
+
+using System.Threading;
+
 using ZimLabs.CoreLib;
 
 namespace InputCounter.Data;
@@ -87,15 +90,16 @@ internal sealed class AppDbContext : DbContext
     /// Adds a new key
     /// </summary>
     /// <param name="key">The key which should be added</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The awaitable task</returns>
-    public async Task InsertKeyAsync(Key key)
+    public async Task InsertKeyAsync(Key key, CancellationToken cancellationToken)
     {
         var today = DateTime.Today;
         // Update the key count
-        var countEntry = await KeyboardClickCount.FirstOrDefaultAsync(f => f.Day == today);
+        var countEntry = await KeyboardClickCount.FirstOrDefaultAsync(f => f.Day == today, cancellationToken);
         if (countEntry == null)
         {
-            await KeyboardClickCount.AddAsync(new KeyboardClickCountDbModel
+            KeyboardClickCount.Add(new KeyboardClickCountDbModel
             {
                 Day = today,
                 Count = 1
@@ -107,10 +111,10 @@ internal sealed class AppDbContext : DbContext
         }
 
         // Update the key list
-        var keyEntry = await KeyboardKeyCount.FirstOrDefaultAsync(f => f.KeyCode == (int)key);
+        var keyEntry = await KeyboardKeyCount.FirstOrDefaultAsync(f => f.KeyCode == (int)key, cancellationToken);
         if (keyEntry == null)
         {
-            await KeyboardKeyCount.AddAsync(new KeyboardKeyCountDbModel
+            KeyboardKeyCount.Add(new KeyboardKeyCountDbModel
             {
                 KeyCode = (int)key,
                 Key = key.ToString(),
@@ -122,7 +126,7 @@ internal sealed class AppDbContext : DbContext
             keyEntry.Count++;
         }
 
-        await SaveChangesAsync();
+        await SaveChangesAsync(cancellationToken);
     }
     #endregion
 
@@ -181,15 +185,16 @@ internal sealed class AppDbContext : DbContext
     /// Adds a mouse message
     /// </summary>
     /// <param name="message">The message</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The awaitable task</returns>
-    public async Task InsertMouseActionAsync(MouseActionType message)
+    public async Task InsertMouseActionAsync(MouseActionType message, CancellationToken cancellationToken)
     {
         var today = DateTime.Today;
         
-        var entry = await MouseClickCount.FirstOrDefaultAsync(f => f.Day.Date == today);
+        var entry = await MouseClickCount.FirstOrDefaultAsync(f => f.Day.Date == today, cancellationToken);
         if (entry == null)
         {
-            await MouseClickCount.AddAsync(new MouseClickCountDbModel
+            MouseClickCount.Add(new MouseClickCountDbModel
             {
                 Day = today,
                 LeftCount = message == MouseActionType.LeftButtonDown ? 1 : 0,
@@ -209,7 +214,7 @@ internal sealed class AppDbContext : DbContext
             }
         }
 
-        await SaveChangesAsync();
+        await SaveChangesAsync(cancellationToken);
     }
     #endregion
 

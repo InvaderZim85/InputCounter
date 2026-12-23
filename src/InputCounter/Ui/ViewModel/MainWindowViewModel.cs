@@ -8,6 +8,7 @@ using InputCounter.Ui.View;
 
 using System;
 using System.Reflection;
+using System.Threading.Tasks;
 using System.Windows;
 
 namespace InputCounter.Ui.ViewModel;
@@ -50,7 +51,8 @@ internal sealed partial class MainWindowViewModel : ViewModelBase, IDisposable
     /// <summary>
     /// Init the view model
     /// </summary>
-    public async void InitViewModel()
+    /// <returns>The awaitable task.</returns>
+    public async Task InitViewModelAsync()
     {
         try
         {
@@ -131,7 +133,7 @@ internal sealed partial class MainWindowViewModel : ViewModelBase, IDisposable
     /// <summary>
     /// Init the database
     /// </summary>
-    public async void InitData()
+    public async Task InitDataAsync()
     {
         var controller = await ShowProgress("Init", "Initializing database...");
 

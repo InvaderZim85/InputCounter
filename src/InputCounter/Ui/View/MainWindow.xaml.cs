@@ -23,13 +23,13 @@ public partial class MainWindow : MetroWindow
     /// </summary>
     /// <param name="sender">The <see cref="MainWindow"/></param>
     /// <param name="e">The event arguments</param>
-    private void MainWindow_OnLoaded(object sender, RoutedEventArgs e)
+    private async void MainWindow_OnLoaded(object sender, RoutedEventArgs e)
     {
         if (DataContext is not MainWindowViewModel viewModel) 
             return;
 
-        viewModel.InitViewModel();
-        viewModel.InitData();
+        await viewModel.InitViewModelAsync();
+        await viewModel.InitDataAsync();
     }
 
     /// <summary>

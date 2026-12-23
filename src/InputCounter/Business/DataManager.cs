@@ -65,6 +65,11 @@ internal sealed class DataManager : IDisposable
     private readonly Timer _statsTimer = new(TimeSpan.FromMinutes(1));
 
     /// <summary>
+    /// The delay between queue checks.
+    /// </summary>
+    private static readonly TimeSpan QueuePollingInterval = TimeSpan.FromMilliseconds(50);
+
+    /// <summary>
     /// Contains the keyboard key queue
     /// </summary>
     private readonly ConcurrentQueue<Key> _keyboardQueue = new();
@@ -75,9 +80,19 @@ internal sealed class DataManager : IDisposable
     private readonly ConcurrentQueue<MouseActionType> _mouseQueue = new();
 
     /// <summary>
-    /// Contains the list with the threads
+    /// Used to cancel the queue consumer.
     /// </summary>
-    private readonly List<Thread> _threads = [];
+    private CancellationTokenSource? _consumerCancellationTokenSource;
+
+    /// <summary>
+    /// The keyboard queue consumer task.
+    /// </summary>
+    private Task? _keyboardConsumerTask;
+
+    /// <summary>
+    /// The mouse queue consumer task.
+    /// </summary>
+    private Task? _mouseConsumerTask;
 
     /// <summary>
     /// Contains the value which indicates if the "stop" was requested
@@ -125,7 +140,7 @@ internal sealed class DataManager : IDisposable
     public DataManager()
     {
         // Create the database and upgrade it (if needed)
-        var context = new AppDbContext();
+        using var context = new AppDbContext();
         context.Database.Migrate();
 
         _statsTimer.Elapsed += StatsTimerOnElapsed;
@@ -139,7 +154,16 @@ internal sealed class DataManager : IDisposable
     /// </summary>
     /// <param name="sender">The object that raised the elapsed event.</param>
     /// <param name="e">The elapsed event data.</param>
-    private async void StatsTimerOnElapsed(object? sender, ElapsedEventArgs e)
+    private void StatsTimerOnElapsed(object? sender, ElapsedEventArgs e)
+    {
+        _ = RefreshStatisticsAsync();
+    }
+
+    /// <summary>
+    /// Refreshes the current statistics.
+    /// </summary>
+    /// <returns>The awaitable task.</returns>
+    private async Task RefreshStatisticsAsync()
     {
         try
         {
@@ -189,20 +213,15 @@ internal sealed class DataManager : IDisposable
         
         try
         {
+            // Step 0: Preparation
             _stopRequested = false;
+            _consumerCancellationTokenSource = new CancellationTokenSource();
+            var cancellationToken = _consumerCancellationTokenSource.Token;
             
-            // Step 1: Add the consumer
-            _threads.Add(new Thread(ConsumeKeyboardQueue)
-            {
-                IsBackground = true,
-                Name = "Keyboard queue consumer"
-            });
+            // Step 1: Start the consumers
+            _keyboardConsumerTask = Task.Run(() => ConsumeKeyboardQueueAsync(cancellationToken), cancellationToken);
+            _mouseConsumerTask = Task.Run(() => ConsumeMouseQueueAsync(cancellationToken), cancellationToken);
             
-            _threads.Add(new Thread(ConsumeMouseQueue)
-            {
-                IsBackground = true,
-                Name = "Mouse queue consumer"
-            });
 
             // Step 2: Add the hooks
             _keyboardHook = new GlobalKeyboardHook();
@@ -212,15 +231,11 @@ internal sealed class DataManager : IDisposable
             _keyboardHook.KeyPressed += OnKeyboardHookOnKeyPressed;
             _mouseHook.MouseEvent += OnMouseHookOnMouseEvent;
 
-            // Step 3: Start the consumer
-            foreach (var thread in _threads)
-                thread.Start();
-
-            // Step 4: Start the hooks
+            // Step 3: Start the hooks
             _keyboardHook.Start();
             _mouseHook.Start();
 
-            // Step 5: Start the stats timer
+            // Step 4: Start the stats timer
             _statsTimer.Start();
 
             _started = true;
@@ -260,9 +275,18 @@ internal sealed class DataManager : IDisposable
     }
 
     /// <summary>
-    /// Stops the queue consumer and the hooks
+    /// Stops the queue consumer and the hooks.
     /// </summary>
     public void Stop()
+    {
+        StopAsync().GetAwaiter().GetResult();
+    }
+    
+    /// <summary>
+    /// Stops the queue consumer and the hooks asynchronously.
+    /// </summary>
+    /// <returns>The awaitable task.</returns>
+    private async Task StopAsync()
     {
         if (!_started)
             return;
@@ -287,19 +311,49 @@ internal sealed class DataManager : IDisposable
 
         // Step 3: Wait until the queues are empty
         while (!_keyboardQueue.IsEmpty || !_mouseQueue.IsEmpty)
-            Thread.Sleep(10);
+            await Task.Delay(TimeSpan.FromMilliseconds(10));
 
         // Step 4: Stop the consumer
         _stopRequested = true;
+        await _consumerCancellationTokenSource?.CancelAsync()!;
 
         // Step 5: Wait for the consumer threads to stop
-        foreach (var thread in _threads.Where(thread => thread.IsAlive))
-            thread.Join(TimeSpan.FromSeconds(2));
+        await WaitForConsumerTasksAsync();
         
         // Step 6: Clear the thread list
-        _threads.Clear();
+        _consumerCancellationTokenSource?.Dispose();
+        _consumerCancellationTokenSource = null;
+        _keyboardConsumerTask = null;
+        _mouseConsumerTask = null;
 
         _started = false;
+    }
+
+    /// <summary>
+    /// Waits until all consumer tasks have stopped.
+    /// </summary>
+    /// <returns>The awaitable task.</returns>
+    private async Task WaitForConsumerTasksAsync()
+    {
+        var tasks = new[]
+        {
+            _keyboardConsumerTask,
+            _mouseConsumerTask
+        };
+
+        var runningTasks = tasks
+            .Where(task => task is not null)
+            .Cast<Task>()
+            .ToArray();
+
+        try
+        {
+            await Task.WhenAll(runningTasks);
+        }
+        catch (OperationCanceledException)
+        {
+            // Expected when stopping the consumer
+        }
     }
 
     #endregion
@@ -374,25 +428,27 @@ internal sealed class DataManager : IDisposable
     /// <summary>
     /// Consumes the keyboard queue
     /// </summary>
-    private async void ConsumeKeyboardQueue()
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The awaitable task.</returns>
+    private async Task ConsumeKeyboardQueueAsync(CancellationToken cancellationToken)
     {
         try
         {
-            while (!_stopRequested)
+            while (!cancellationToken.IsCancellationRequested)
             {
-                while (!_keyboardQueue.IsEmpty)
+                await using var context = new AppDbContext();
+                
+                while (_keyboardQueue.TryDequeue(out var key))
                 {
-                    await using var context = new AppDbContext();
-
-                    while (_keyboardQueue.TryDequeue(out var key))
-                    {
-                        await context.InsertKeyAsync(key);
-                    }
+                    await context.InsertKeyAsync(key, cancellationToken);
                 }
 
-                // Wait 50 milliseconds before the next try
-                Thread.Sleep(50);
+                await Task.Delay(QueuePollingInterval, cancellationToken);
             }
+        }
+        catch (OperationCanceledException)
+        {
+            // Expected when stopping the consumer.
         }
         catch (Exception ex)
         {
@@ -403,25 +459,27 @@ internal sealed class DataManager : IDisposable
     /// <summary>
     /// Consumes the mouse queue
     /// </summary>
-    private async void ConsumeMouseQueue()
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The awaitable task.</returns>
+    private async Task ConsumeMouseQueueAsync(CancellationToken cancellationToken)
     {
         try
         {
-            while (!_stopRequested)
+            while (!cancellationToken.IsCancellationRequested)
             {
-                while (!_mouseQueue.IsEmpty)
+                await using var context = new AppDbContext();
+                
+                while (_mouseQueue.TryDequeue(out var message))
                 {
-                    await using var context = new AppDbContext();
-
-                    while (_mouseQueue.TryDequeue(out var message))
-                    {
-                        await context.InsertMouseActionAsync(message);
-                    }
+                    await context.InsertMouseActionAsync(message, cancellationToken);
                 }
 
-                // Wait 50 milliseconds before the next try
-                Thread.Sleep(50);
+                await Task.Delay(QueuePollingInterval, cancellationToken);
             }
+        }
+        catch (OperationCanceledException)
+        {
+            // Expected when stopping the consumer.
         }
         catch (Exception ex)
         {

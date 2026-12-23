@@ -40,8 +40,6 @@ public partial class App : Application
     /// <param name="e">The event arguments</param>
     private void App_OnExit(object sender, ExitEventArgs e)
     {
-        Log.CloseAndFlush();
-
         try
         {
             if (_mainWindow != null)
