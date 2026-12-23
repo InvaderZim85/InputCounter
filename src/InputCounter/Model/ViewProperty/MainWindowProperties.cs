@@ -1,6 +1,9 @@
-﻿using System.Windows;
-using CommunityToolkit.Mvvm.ComponentModel;
+﻿using CommunityToolkit.Mvvm.ComponentModel;
+
 using InputCounter.Model.Stats;
+using InputCounter.Properties;
+
+using System.Windows;
 
 namespace InputCounter.Model.ViewProperty;
 
@@ -131,8 +134,8 @@ internal sealed partial class MainWindowProperties : ObservableObject
             return;
 
         Application.Current.MainWindow.Topmost = value;
-        Properties.Settings.Default.AlwaysOnTop = value;
-        Properties.Settings.Default.Save();
+        Settings.Default.AlwaysOnTop = value;
+        Settings.Default.Save();
     }
     #endregion
 
@@ -141,6 +144,6 @@ internal sealed partial class MainWindowProperties : ObservableObject
     /// </summary>
     public MainWindowProperties()
     {
-        AlwaysOnTop = Properties.Settings.Default.AlwaysOnTop;
+        AlwaysOnTop = Settings.Default.AlwaysOnTop;
     }
 }

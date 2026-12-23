@@ -105,8 +105,8 @@ internal sealed class ClickCount
     /// <returns>The percentage</returns>
     private static double CalculatePercentage(int today, int previous)
     {
-        if (today == 0 && previous == 0)
-            return 0;
+        if (previous == 0)
+            return today == 0 ? 0 : 100;
 
         return 100d / previous * today;
     }

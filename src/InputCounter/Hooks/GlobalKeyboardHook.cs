@@ -4,6 +4,8 @@ using System.Runtime.InteropServices;
 using System.Windows.Input;
 using InputCounter.Common.Hook;
 
+using System.ComponentModel;
+
 namespace InputCounter.Hooks;
 
 /// <summary>
@@ -54,17 +56,18 @@ internal sealed class GlobalKeyboardHook
     {
         using var curProcess = Process.GetCurrentProcess();
         using var curModule = curProcess.MainModule;
-        return SetWindowsHookEx(WH_KEYBOARD_LL, proc, GetModuleHandle(curModule!.ModuleName), 0);
+        var hook = SetWindowsHookEx(WH_KEYBOARD_LL, proc, GetModuleHandle(curModule!.ModuleName), 0);
+        return hook == IntPtr.Zero ? throw new Win32Exception() : hook;
     }
 
     private IntPtr HookCallback(int nCode, IntPtr wParam, IntPtr lParam)
     {
-        if (nCode >= 0 && wParam == (IntPtr)WM_KEYUP || wParam == (IntPtr)WM_SYSKEYUP)
-        {
-            var vkCode = Marshal.ReadInt32(lParam);
+        if (nCode < 0 || wParam is not (WM_KEYUP or WM_SYSKEYUP)) 
+            return CallNextHookEx(_hookID, nCode, wParam, lParam);
+        
+        var vkCode = Marshal.ReadInt32(lParam);
 
-            KeyPressed?.Invoke(this, new KeyPressedArgs(KeyInterop.KeyFromVirtualKey(vkCode)));
-        }
+        KeyPressed?.Invoke(this, new KeyPressedArgs(KeyInterop.KeyFromVirtualKey(vkCode)));
 
         return CallNextHookEx(_hookID, nCode, wParam, lParam);
     }

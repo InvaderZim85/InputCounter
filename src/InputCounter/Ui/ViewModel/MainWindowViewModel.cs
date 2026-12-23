@@ -1,13 +1,14 @@
-﻿using System;
-using System.Reflection;
-using System.Windows;
-using System.Windows.Input;
-using CommunityToolkit.Mvvm.ComponentModel;
+﻿using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+
 using InputCounter.Business;
 using InputCounter.Common.Enums;
 using InputCounter.Model.ViewProperty;
 using InputCounter.Ui.View;
+
+using System;
+using System.Reflection;
+using System.Windows;
 
 namespace InputCounter.Ui.ViewModel;
 

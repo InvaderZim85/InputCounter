@@ -61,12 +61,16 @@ internal sealed partial class DataWindowViewModel : ViewModelBase
         try
         {
             KeyboardClickCount = await Helper.ExecuteLoadFuncAsync(_manager.LoadClickCountKeyboardAsync);
-            AverageKeyboardClickCount = (int)KeyboardClickCount.Average(a => a.Count);
+            AverageKeyboardClickCount = KeyboardClickCount.Count == 0
+                ? 0
+                : (int)KeyboardClickCount.Average(a => a.Count);
 
             KeyList = await Helper.ExecuteLoadFuncAsync(InputDataManager.LoadKeyCountAsync);
 
             MouseClickCount = await Helper.ExecuteLoadFuncAsync(InputDataManager.LoadClickCountMouseAsync);
-            AverageMouseClickCount = (int)MouseClickCount.Average(a => a.TotalCount);
+            AverageMouseClickCount = MouseClickCount.Count == 0
+                ? 0
+                : (int)MouseClickCount.Average(a => a.TotalCount);
         }
         catch (Exception ex)
         {

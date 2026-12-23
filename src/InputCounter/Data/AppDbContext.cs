@@ -90,13 +90,14 @@ internal sealed class AppDbContext : DbContext
     /// <returns>The awaitable task</returns>
     public async Task InsertKeyAsync(Key key)
     {
+        var today = DateTime.Today;
         // Update the key count
-        var countEntry = await KeyboardClickCount.FirstOrDefaultAsync(f => f.Day.Date == DateTime.Now.Date);
+        var countEntry = await KeyboardClickCount.FirstOrDefaultAsync(f => f.Day == today);
         if (countEntry == null)
         {
             await KeyboardClickCount.AddAsync(new KeyboardClickCountDbModel
             {
-                Day = DateTime.Now.Date,
+                Day = today,
                 Count = 1
             });
         }
@@ -183,22 +184,29 @@ internal sealed class AppDbContext : DbContext
     /// <returns>The awaitable task</returns>
     public async Task InsertMouseActionAsync(MouseActionType message)
     {
-        var entry = await MouseClickCount.FirstOrDefaultAsync(f => f.Day.Date == DateTime.Now.Date);
+        var today = DateTime.Today;
+        
+        var entry = await MouseClickCount.FirstOrDefaultAsync(f => f.Day.Date == today);
         if (entry == null)
         {
             await MouseClickCount.AddAsync(new MouseClickCountDbModel
             {
-                Day = DateTime.Now.Date,
+                Day = today,
                 LeftCount = message == MouseActionType.LeftButtonDown ? 1 : 0,
-                RightCount = message == MouseActionType.RightButtonUp ? 1 : 0
+                RightCount = message == MouseActionType.RightButtonDown ? 1 : 0
             });
         }
         else
         {
-            if (message == MouseActionType.LeftButtonDown)
-                entry.LeftCount++;
-            else if (message == MouseActionType.RightButtonUp)
-                entry.RightCount++;
+            switch (message)
+            {
+                case MouseActionType.LeftButtonDown:
+                    entry.LeftCount++;
+                    break;
+                case MouseActionType.RightButtonDown:
+                    entry.RightCount++;
+                    break;
+            }
         }
 
         await SaveChangesAsync();

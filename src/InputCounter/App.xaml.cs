@@ -2,6 +2,8 @@
 using InputCounter.Common;
 using InputCounter.Ui.View;
 
+using Serilog;
+
 namespace InputCounter;
 
 /// <summary>
@@ -37,6 +39,8 @@ public partial class App : Application
     /// <param name="e">The event arguments</param>
     private void App_OnExit(object sender, ExitEventArgs e)
     {
+        Log.CloseAndFlush();
+        
         if (_mainWindow != null)
             Helper.SaveWindowPosition(_mainWindow);
     }

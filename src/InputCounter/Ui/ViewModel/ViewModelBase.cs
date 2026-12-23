@@ -1,6 +1,9 @@
 ﻿using CommunityToolkit.Mvvm.ComponentModel;
+
 using MahApps.Metro.Controls.Dialogs;
+
 using Serilog;
+
 using System;
 using System.Runtime.CompilerServices;
 using System.Threading.Tasks;

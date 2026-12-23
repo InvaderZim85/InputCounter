@@ -19,15 +19,16 @@ internal class InputDataManager
     public async Task<List<KeyboardClickCountDbModel>> LoadClickCountKeyboardAsync()
     {
         await using var context = new AppDbContext();
-        var average = await context.KeyboardClickCount.AsNoTracking().AverageAsync(a => a.Count);
-
         var data = await context.KeyboardClickCount.AsNoTracking().OrderByDescending(o => o.Day).ToListAsync();
+
+        if (data.Count == 0)
+            return data;
+
+        var average = data.Average(a => a.Count);
 
         // Calculate the diff to the average
         foreach (var entry in data)
-        {
             entry.DiffToAverage = CalculateAverage(average, entry.Count);
-        }
 
         return data;
     }
@@ -51,6 +52,9 @@ internal class InputDataManager
         await using var context = new AppDbContext();
         var data = await context.MouseClickCount.AsNoTracking().OrderByDescending(o => o.Day).ToListAsync();
 
+        if (data.Count == 0)
+            return data;
+        
         var average = data.Average(a => a.TotalCount);
 
         // Calculate the diff to the average

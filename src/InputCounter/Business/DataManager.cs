@@ -158,7 +158,7 @@ internal sealed class DataManager
 
             _mouseHook.MouseEvent += (_, e) =>
             {
-                if (e.Action is not (MouseActionType.LeftButtonDown or MouseActionType.RightButtonUp))
+                if (e.Action is not (MouseActionType.LeftButtonDown or MouseActionType.RightButtonDown))
                     return;
 
                 AddMouseAction(e.Action);
@@ -214,10 +214,8 @@ internal sealed class DataManager
         _mouseHook?.Stop();
 
         // Step 3: Wait until the queues are empty
-        while (!_keyboardQueue.IsEmpty && !_mouseQueue.IsEmpty)
-        {
+        while (!_keyboardQueue.IsEmpty || !_mouseQueue.IsEmpty)
             Thread.Sleep(10);
-        }
 
         // Step 4: Stop the consumer
         _stopRequested = true;
@@ -268,7 +266,7 @@ internal sealed class DataManager
                 case MouseActionType.LeftButtonDown:
                     ClickCountValues.TodayMouseLeft = 1;
                     break;
-                case MouseActionType.RightButtonUp:
+                case MouseActionType.RightButtonDown:
                     ClickCountValues.TodayMouseRight = 1;
                     break;
             }
@@ -282,7 +280,7 @@ internal sealed class DataManager
                 case MouseActionType.LeftButtonDown:
                     ClickCountValues.TodayMouseLeft++;
                     break;
-                case MouseActionType.RightButtonUp:
+                case MouseActionType.RightButtonDown:
                     ClickCountValues.TodayMouseRight++;
                     break;
             }
