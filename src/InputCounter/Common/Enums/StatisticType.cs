@@ -3,7 +3,7 @@
 /// <summary>
 /// Provides the different statistic types
 /// </summary>
-internal enum StatisticType
+public enum StatisticType
 {
     /// <summary>
     /// The keyboard statistics

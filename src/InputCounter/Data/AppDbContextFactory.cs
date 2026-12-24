@@ -8,7 +8,7 @@ internal sealed class AppDbContextFactory : IAppDbContextFactory
     /// <inheritdoc />
     public AppDbContext Create()
     {
-        return new AppDbContext();
+        return new AppDbContext(false);
     }
 
     /// <inheritdoc />

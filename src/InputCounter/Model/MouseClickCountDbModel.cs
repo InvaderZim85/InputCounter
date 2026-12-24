@@ -8,7 +8,7 @@ namespace InputCounter.Model;
 /// Represents a mouse click entry
 /// </summary>
 [Table("MouseClickCount")]
-internal sealed class MouseClickCountDbModel
+public sealed class MouseClickCountDbModel
 {
     /// <summary>
     /// Gets or sets the id of the entry

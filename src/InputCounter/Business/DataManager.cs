@@ -200,7 +200,7 @@ internal sealed class DataManager : IDisposable
     /// <returns>The awaitable task</returns>
     public static async Task PrepareDatabaseAsync()
     {
-        await using var context = new AppDbContext();
+        await using var context = new AppDbContext(false);
         await context.PrepareKeyCountTableAsync();
         await context.PrepareMouseCountTableAsync();
     }

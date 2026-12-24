@@ -8,7 +8,7 @@ namespace InputCounter.Model;
 /// Represents a keyboard click count entry
 /// </summary>
 [Table("KeyboardClickCount")]
-internal sealed class KeyboardClickCountDbModel
+public sealed class KeyboardClickCountDbModel
 {
     /// <summary>
     /// Gets or sets the id of the entry

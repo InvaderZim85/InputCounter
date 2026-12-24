@@ -1,16 +1,17 @@
-﻿using System;
-using System.IO;
-using System.Linq;
-using System.Threading.Tasks;
-using System.Windows.Input;
-using InputCounter.Common.Enums;
+﻿using InputCounter.Common.Enums;
 using InputCounter.Model;
 using InputCounter.Model.Stats;
+
 using Microsoft.EntityFrameworkCore;
 
+using System;
 using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Linq;
 using System.Threading;
-using System.Windows.Automation.Peers;
+using System.Threading.Tasks;
+using System.Windows.Input;
 
 using ZimLabs.CoreLib;
 
@@ -19,9 +20,13 @@ namespace InputCounter.Data;
 /// <summary>
 /// Provides the functions for the interaction with the "database"
 /// </summary>
-/// <param name="disableTracking"><see langword="true"/> to disable the tracking, otherwise <see langword="false"/>.</param>
-internal sealed class AppDbContext(bool disableTracking = false) : DbContext
+public sealed class AppDbContext : DbContext
 {
+    /// <summary>
+    /// Indicates whether query tracking is disabled for the database context.
+    /// </summary>
+    private bool _disableTracking;
+
     #region DbSets
     /// <summary>
     /// Gets or sets the keyboard click count table
@@ -38,6 +43,21 @@ internal sealed class AppDbContext(bool disableTracking = false) : DbContext
     /// </summary>
     public DbSet<MouseClickCountDbModel> MouseClickCount => Set<MouseClickCountDbModel>();
     #endregion
+
+    /// <summary>
+    /// Initializes a database context used to access input counter data.
+    /// </summary>
+    /// <param name="disableTracking">A value indicating whether query tracking should be disabled.</param>
+    public AppDbContext(bool disableTracking)
+    {
+        _disableTracking = disableTracking;
+    }
+
+    /// <summary>
+    /// Creates a new instance of the <see cref="AppDbContext"/>.
+    /// </summary>
+    /// <param name="options">The database context options.</param>
+    public AppDbContext(DbContextOptions<AppDbContext> options) : base(options) { }
 
     #region Keyboard
     /// <summary>
@@ -87,49 +107,6 @@ internal sealed class AppDbContext(bool disableTracking = false) : DbContext
 
         if (hasChanges)
             await SaveChangesAsync();
-    }
-
-    /// <summary>
-    /// Adds a new key
-    /// </summary>
-    /// <param name="key">The key which should be added</param>
-    /// <param name="cancellationToken">The cancellation token.</param>
-    /// <returns>The awaitable task</returns>
-    public async Task InsertKeyAsync(Key key, CancellationToken cancellationToken)
-    {
-        var today = DateTime.Today;
-        // Update the key count
-        var countEntry = await KeyboardClickCount.FirstOrDefaultAsync(f => f.Day == today, cancellationToken);
-        if (countEntry == null)
-        {
-            KeyboardClickCount.Add(new KeyboardClickCountDbModel
-            {
-                Day = today,
-                Count = 1
-            });
-        }
-        else
-        {
-            countEntry.Count++;
-        }
-
-        // Update the key list
-        var keyEntry = await KeyboardKeyCount.FirstOrDefaultAsync(f => f.KeyCode == (int)key, cancellationToken);
-        if (keyEntry == null)
-        {
-            KeyboardKeyCount.Add(new KeyboardKeyCountDbModel
-            {
-                KeyCode = (int)key,
-                Key = key.ToString(),
-                Count = 1
-            });
-        }
-        else
-        {
-            keyEntry.Count++;
-        }
-
-        await SaveChangesAsync(cancellationToken);
     }
 
     /// <summary>
@@ -249,42 +226,6 @@ internal sealed class AppDbContext(bool disableTracking = false) : DbContext
         if (hasChanges)
             await SaveChangesAsync();
     }
-
-    /// <summary>
-    /// Adds a mouse message
-    /// </summary>
-    /// <param name="message">The message</param>
-    /// <param name="cancellationToken">The cancellation token.</param>
-    /// <returns>The awaitable task</returns>
-    public async Task InsertMouseActionAsync(MouseActionType message, CancellationToken cancellationToken)
-    {
-        var today = DateTime.Today;
-        
-        var entry = await MouseClickCount.FirstOrDefaultAsync(f => f.Day == today, cancellationToken);
-        if (entry == null)
-        {
-            MouseClickCount.Add(new MouseClickCountDbModel
-            {
-                Day = today,
-                LeftCount = message == MouseActionType.LeftButtonDown ? 1 : 0,
-                RightCount = message == MouseActionType.RightButtonDown ? 1 : 0
-            });
-        }
-        else
-        {
-            switch (message)
-            {
-                case MouseActionType.LeftButtonDown:
-                    entry.LeftCount++;
-                    break;
-                case MouseActionType.RightButtonDown:
-                    entry.RightCount++;
-                    break;
-            }
-        }
-
-        await SaveChangesAsync(cancellationToken);
-    }
     
     /// <summary>
     /// Adds multiple mouse actions in a single batch.
@@ -383,7 +324,7 @@ internal sealed class AppDbContext(bool disableTracking = false) : DbContext
             var average = await KeyboardClickCount.AsNoTracking().AverageAsync(a => a.Count);
 
             result.KeyboardStats.MaxCount = $"{maxEntry.Count:N0} - {maxEntry.Day:dd.MM.yyyy}";
-            result.KeyboardStats.AverageCount = average.ToString("N0");
+            result.KeyboardStats.AverageCount = average.ToString("N0", CultureInfo.InvariantCulture);
             result.KeyboardStats.TotalCount = totalCount.ToString("N0");
         }
 
@@ -422,9 +363,9 @@ internal sealed class AppDbContext(bool disableTracking = false) : DbContext
             var averageLeft = tmpMouseClicks.Average(a => a.LeftCount);
             var averageRight = tmpMouseClicks.Average(a => a.RightCount);
 
-            result.MouseStats.AverageCount = averageTotal.ToString("N0");
-            result.MouseStats.AverageCountLeft = averageLeft.ToString("N0");
-            result.MouseStats.AverageCountRight = averageRight.ToString("N0");
+            result.MouseStats.AverageCount = averageTotal.ToString("N0", CultureInfo.InvariantCulture);
+            result.MouseStats.AverageCountLeft = averageLeft.ToString("N0", CultureInfo.InvariantCulture);
+            result.MouseStats.AverageCountRight = averageRight.ToString("N0", CultureInfo.InvariantCulture);
 
             // Total values
             var total = tmpMouseClicks.Sum(s => s.TotalCount);
@@ -446,9 +387,12 @@ internal sealed class AppDbContext(bool disableTracking = false) : DbContext
     /// <param name="optionsBuilder">The options builder</param>
     protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
     {
+        if (optionsBuilder.IsConfigured)
+            return;
+        
         optionsBuilder.UseSqlite($"Data Source = {Path.Combine(Core.GetBaseDirPath(), "InputCountDatabase.db")}");
 
-        if (disableTracking)
+        if (_disableTracking)
             optionsBuilder.UseQueryTrackingBehavior(QueryTrackingBehavior.NoTracking);
     }
 

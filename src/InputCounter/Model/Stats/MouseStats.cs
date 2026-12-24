@@ -1,88 +1,45 @@
-﻿namespace InputCounter.Model.Stats;
+﻿using CommunityToolkit.Mvvm.ComponentModel;
 
-internal sealed class MouseStats : CommonStats
+namespace InputCounter.Model.Stats;
+
+/// <summary>
+/// Represents mouse input statistics, including aggregate values and separate counts for left and right mouse button activity.
+/// </summary>
+public sealed partial class MouseStats : CommonStats
 {
-    /// <summary>
-    /// Backing field for <see cref="LeftCount"/>
-    /// </summary>
-    private string _leftCount = "/";
-
     /// <summary>
     /// Gets or sets the count of the left mouse button
     /// </summary>
-    public string LeftCount
-    {
-        get => _leftCount;
-        set => SetProperty(ref _leftCount, value);
-    }
-
-    /// <summary>
-    /// Backing field for <see cref="RightCount"/>
-    /// </summary>
-    private string _rightCount = "/";
+    [ObservableProperty]
+    public partial string LeftCount { get; set; } = "/";
 
     /// <summary>
     /// Gets or sets the count of the right mouse button
     /// </summary>
-    public string RightCount
-    {
-        get => _rightCount;
-        set => SetProperty(ref _rightCount, value);
-    }
+    [ObservableProperty]
+    public partial string RightCount { get; set; } = "/";
     
     /// <summary>
-    /// Backing field for <see cref="MaxCountLeft"/>
+    /// Gets or sets the max. count
     /// </summary>
-    private string _maxCountLeft = "/";
+    [ObservableProperty]
+    public partial string MaxCountLeft { get; set; } = "/";
 
     /// <summary>
     /// Gets or sets the max. count
     /// </summary>
-    public string MaxCountLeft
-    {
-        get => _maxCountLeft;
-        set => SetProperty(ref _maxCountLeft, value);
-    }
-    
-    /// <summary>
-    /// Backing field for <see cref="MaxCountRight"/>
-    /// </summary>
-    private string _maxCountRight = "/";
-
-    /// <summary>
-    /// Gets or sets the max. count
-    /// </summary>
-    public string MaxCountRight
-    {
-        get => _maxCountRight;
-        set => SetProperty(ref _maxCountRight, value);
-    }
-
-    /// <summary>
-    /// Backing field for <see cref="AverageCountLeft"/>
-    /// </summary>
-    private string _averageCountLeft = "/";
+    [ObservableProperty]
+    public partial string MaxCountRight { get; set; } = "/";
 
     /// <summary>
     /// Gets or sets the average left count
     /// </summary>
-    public string AverageCountLeft
-    {
-        get => _averageCountLeft;
-        set => SetProperty(ref _averageCountLeft, value);
-    }
-
-    /// <summary>
-    /// Backing field for <see cref="AverageCountRight"/>
-    /// </summary>
-    private string _averageCountRight = "/";
+    [ObservableProperty]
+    public partial string AverageCountLeft { get; set; } = "/";
 
     /// <summary>
     /// Gets or sets the average right count
     /// </summary>
-    public string AverageCountRight
-    {
-        get => _averageCountRight;
-        set => SetProperty(ref _averageCountRight, value);
-    }
+    [ObservableProperty]
+    public partial string AverageCountRight { get; set; } = "/";
 }
