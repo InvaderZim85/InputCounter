@@ -56,7 +56,7 @@ internal sealed partial class DataWindowViewModel : ViewModelBase
     /// </summary>
     public async Task LoadDataAsync()
     {
-        var controller = await ShowProgress("Loading", "Please wait while loading the data...");
+        var progress = await ShowProgressAsync("Loading", "Please wait while loading the data...");
 
         try
         {
@@ -78,7 +78,7 @@ internal sealed partial class DataWindowViewModel : ViewModelBase
         }
         finally
         {
-            await controller.CloseAsync();
+            progress.Dispose();
         }
     }
 }

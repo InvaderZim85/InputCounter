@@ -18,4 +18,15 @@ internal sealed class DialogService : IDialogService
 
         dialog.ShowDialog();
     }
+
+    /// <inheritdoc />
+    public void ShowInfoWindow()
+    {
+        var dialog = new InfoWindow
+        {
+            Owner = Application.Current.MainWindow
+        };
+
+        dialog.ShowDialog();
+    }
 }

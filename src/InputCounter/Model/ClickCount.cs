@@ -26,6 +26,11 @@ internal sealed class ClickCount
     public double PercentageKeyboard => TodayKeyboard > PreviousKeyboard ? 0 : CalculatePercentage(TodayKeyboard, PreviousKeyboard);
 
     /// <summary>
+    /// Gets the keyboard percentage (today vs. previous) as text. Unlike <see cref="PercentageKeyboard"/> the value can be greater than 100 %
+    /// </summary>
+    public string PercentageKeyboardText => FormatPercentage(TodayKeyboard, PreviousKeyboard);
+
+    /// <summary>
     /// Gets or sets the left mouse click count of today
     /// </summary>
     public int TodayMouseLeft { get; set; }
@@ -39,6 +44,11 @@ internal sealed class ClickCount
     /// Gets the mouse click count of today (<see cref="TodayMouseLeft"/> + <see cref="TodayMouseRight"/>)
     /// </summary>
     public int TodayMouse => TodayMouseLeft + TodayMouseRight;
+
+    /// <summary>
+    /// Gets the left and right mouse click count of today as text
+    /// </summary>
+    public string TodayMouseButtons => $"L: {TodayMouseLeft:N0}, R: {TodayMouseRight:N0}";
 
     /// <summary>
     /// Gets or sets the previous (yesterday) left mouse click count
@@ -70,6 +80,22 @@ internal sealed class ClickCount
     /// Gets the mouse percentage (today vs. previous)
     /// </summary>
     public double PercentageMouse => TodayMouse > PreviousMouse ? 0 : CalculatePercentage(TodayMouse, PreviousMouse);
+
+    /// <summary>
+    /// Gets the mouse percentage (today vs. previous) as text. Unlike <see cref="PercentageMouse"/> the value can be greater than 100 %
+    /// </summary>
+    public string PercentageMouseText => FormatPercentage(TodayMouse, PreviousMouse);
+
+    /// <summary>
+    /// Formats the percentage between the current and the previous value
+    /// </summary>
+    /// <param name="today">The value of today</param>
+    /// <param name="previous">The previous value</param>
+    /// <returns>The percentage or an empty string when there is no previous value</returns>
+    private static string FormatPercentage(int today, int previous)
+    {
+        return previous == 0 ? string.Empty : $"{CalculatePercentage(today, previous):N2}%";
+    }
 
     /// <summary>
     /// Calculates the today value

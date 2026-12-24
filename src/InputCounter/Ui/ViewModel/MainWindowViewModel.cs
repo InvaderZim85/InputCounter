@@ -2,6 +2,7 @@
 using CommunityToolkit.Mvvm.Input;
 
 using InputCounter.Business;
+using InputCounter.Common;
 using InputCounter.Common.Enums;
 using InputCounter.Common.Services;
 using InputCounter.Model.ViewProperty;
@@ -39,7 +40,47 @@ internal sealed partial class MainWindowViewModel : ViewModelBase, IDisposable
     [ObservableProperty]
     public partial MainWindowProperties ViewProperties { get; private set; } = new();
     
+    /// <summary>
+    /// Occurs when the user wants to close the window via the command line.
+    /// </summary>
+    public event EventHandler? CloseRequested;
+
     #region Commands
+
+    /// <summary>
+    /// Executes the input of the command line.
+    /// </summary>
+    [RelayCommand]
+    private void ExecuteInput()
+    {
+        var input = ViewProperties.CommandText.Trim();
+        ViewProperties.CommandText = string.Empty;
+
+        switch (input.ToLowerInvariant())
+        {
+            case "":
+                break;
+            case "help":
+                SetStatus("Commands: top, data, close, info, help");
+                break;
+            case "top":
+                ViewProperties.AlwaysOnTop = !ViewProperties.AlwaysOnTop;
+                SetStatus($"Always on top: {(ViewProperties.AlwaysOnTop ? "on" : "off")}");
+                break;
+            case "data":
+                ShowData();
+                break;
+            case "close":
+                CloseRequested?.Invoke(this, EventArgs.Empty);
+                break;
+            case "info":
+                ShowInfo();
+                break;
+            default:
+                SetStatus($"Unknown command \"{input}\". Type help for commands.", true);
+                break;
+        }
+    }
 
     /// <summary>
     /// Opens the data window.
@@ -66,6 +107,29 @@ internal sealed partial class MainWindowViewModel : ViewModelBase, IDisposable
         });
     }
 
+    /// <summary>
+    /// Displays the information window on the UI thread, temporarily disabling the always-on-top setting while it is shown.
+    /// </summary>
+    private void ShowInfo()
+    {
+        RunOnUiThread(() =>
+        {
+            var restoreAlwaysOnTop = ViewProperties.AlwaysOnTop;
+
+            if (restoreAlwaysOnTop)
+                ViewProperties.AlwaysOnTop = false;
+
+            try
+            {
+                _dialogService.ShowInfoWindow();
+            }
+            finally
+            {
+                if (restoreAlwaysOnTop)
+                    ViewProperties.AlwaysOnTop = true;
+            }
+        });        
+    }
 
     #endregion
 
@@ -100,7 +164,8 @@ internal sealed partial class MainWindowViewModel : ViewModelBase, IDisposable
         {
             ViewProperties.PropertyChanged += ViewPropertiesOnPropertyChanged;
             ViewProperties.AlwaysOnTop = _settingsService.AlwaysOnTop;
-            ViewProperties.WindowHeader = $"Input Counter - v{Assembly.GetExecutingAssembly().GetName().Version}";
+            ViewProperties.Version = Helper.GetVersion();
+            ViewProperties.WindowHeader = $"Input Counter - {ViewProperties.Version}";
 
             // Add the events
             _dataManager.KeyboardClicked += OnDataManagerOnKeyboardClicked;
@@ -150,13 +215,7 @@ internal sealed partial class MainWindowViewModel : ViewModelBase, IDisposable
         ViewProperties.KeyboardStats = _dataManager.Statistics.KeyboardStats;
         ViewProperties.MouseStats = _dataManager.Statistics.MouseStats;
 
-        ViewProperties.StatsHeader = $"Statistics - Last update: {DateTime.Now:dd.MM.yyyy HH:mm:ss}";
-        ViewProperties.StatsHeaderKeyboard = string.IsNullOrEmpty(ViewProperties.KeyboardStats.DateRange)
-            ? "Keyboard"
-            : $"Keyboard {ViewProperties.KeyboardStats.DateRange}";
-        ViewProperties.StatsHeaderMouse = string.IsNullOrEmpty(ViewProperties.MouseStats.DateRange)
-            ? "Mouse"
-            : $"Mouse {ViewProperties.MouseStats.DateRange}";
+        SetStatus($"Last update: {DateTime.Now:dd.MM.yyyy HH:mm:ss}. Type help for commands.");
     }
 
     /// <summary>
@@ -185,37 +244,54 @@ internal sealed partial class MainWindowViewModel : ViewModelBase, IDisposable
     /// <param name="type">The stats type</param>
     private void SetValues(StatisticType type)
     {
+        var values = _dataManager.ClickCountValues;
+
         switch (type)
         {
             case StatisticType.Keyboard:
                 // Display values
-                ViewProperties.TotalCountKeyboard = _dataManager.ClickCountValues.TodayKeyboardComplete;
-                ViewProperties.PreviousCountKeyboard = _dataManager.ClickCountValues.PreviousKeyboard.ToString("N0");
+                ViewProperties.TotalCountKeyboard = values.TodayKeyboard.ToString("N0");
+                ViewProperties.PreviousCountKeyboard = values.PreviousKeyboard.ToString("N0");
+                ViewProperties.TotalCountPercentageKeyboard = values.PercentageKeyboardText;
 
                 // Progress bar
-                var keyMaxReached = _dataManager.ClickCountValues.TodayKeyboard >
-                                    _dataManager.ClickCountValues.PreviousKeyboard;
-                ViewProperties.ProgressMaxKeyboard = keyMaxReached ? 1 : _dataManager.ClickCountValues.PreviousKeyboard;
-                ViewProperties.ProgressCurrentKeyboard = keyMaxReached ? 0 : _dataManager.ClickCountValues.TodayKeyboard;
-                ViewProperties.TotalCountPercentageKeyboard = _dataManager.ClickCountValues.PercentageKeyboard == 0
-                    ? string.Empty
-                    : $"{_dataManager.ClickCountValues.PercentageKeyboard:N2}%";
+                (ViewProperties.ProgressMaxKeyboard, ViewProperties.ProgressCurrentKeyboard) =
+                    GetProgress(values.TodayKeyboard, values.PreviousKeyboard);
                 break;
             case StatisticType.Mouse:
                 // Display values
-                ViewProperties.TotalCountMouse = _dataManager.ClickCountValues.TodayMouseComplete;
-                ViewProperties.PreviousCountMouse = _dataManager.ClickCountValues.PreviousMouseComplete;
+                ViewProperties.TotalCountMouse = values.TodayMouse.ToString("N0");
+                ViewProperties.TodayMouseButtons = values.TodayMouseButtons;
+                ViewProperties.PreviousCountMouse = values.PreviousMouseComplete;
+                ViewProperties.TotalCountPercentageMouse = values.PercentageMouseText;
 
                 // Progress bar
-                var mouseMaxReached = _dataManager.ClickCountValues.TodayMouse >
-                                      _dataManager.ClickCountValues.PreviousMouse;
-                ViewProperties.ProgressMaxMouse = mouseMaxReached ? 1 : _dataManager.ClickCountValues.PreviousMouse;
-                ViewProperties.ProgressCurrentMouse = mouseMaxReached ? 0 : _dataManager.ClickCountValues.TodayMouse;
-                ViewProperties.TotalCountPercentageMouse = _dataManager.ClickCountValues.PercentageMouse == 0
-                    ? string.Empty
-                    : $"{_dataManager.ClickCountValues.PercentageMouse:N2}%";
+                (ViewProperties.ProgressMaxMouse, ViewProperties.ProgressCurrentMouse) =
+                    GetProgress(values.TodayMouse, values.PreviousMouse);
                 break;
         }
+    }
+
+    /// <summary>
+    /// Gets the values for the progress bar
+    /// </summary>
+    /// <param name="today">The value of today</param>
+    /// <param name="previous">The previous value</param>
+    /// <returns>The max. value and the current value. The bar is empty when there is no previous value and full when it was exceeded</returns>
+    private static (int Max, int Current) GetProgress(int today, int previous)
+    {
+        return previous == 0 ? (1, 0) : (previous, Math.Min(today, previous));
+    }
+
+    /// <summary>
+    /// Sets the status text
+    /// </summary>
+    /// <param name="text">The text</param>
+    /// <param name="isWarning"><see langword="true"/> to show the warning symbol, otherwise <see langword="false"/> (optional)</param>
+    private void SetStatus(string text, bool isWarning = false)
+    {
+        ViewProperties.StatusText = text;
+        ViewProperties.IsStatusWarning = isWarning;
     }
 
     /// <summary>
@@ -223,7 +299,7 @@ internal sealed partial class MainWindowViewModel : ViewModelBase, IDisposable
     /// </summary>
     public async Task InitDataAsync()
     {
-        var controller = await ShowProgress("Init", "Initializing database...");
+        var progress = await ShowProgressAsync("Init", "Initializing database...");
 
         try
         {
@@ -248,7 +324,7 @@ internal sealed partial class MainWindowViewModel : ViewModelBase, IDisposable
         }
         finally
         {
-            await controller.CloseAsync();
+            progress.Dispose();
         }
     }
 

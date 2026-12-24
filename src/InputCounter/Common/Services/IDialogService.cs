@@ -9,4 +9,9 @@ internal interface IDialogService
     /// Shows the data window as a modal dialog.
     /// </summary>
     void ShowDataWindow();
+
+    /// <summary>
+    /// Shows the information window as a modal dialog.
+    /// </summary>
+    void ShowInfoWindow();
 }

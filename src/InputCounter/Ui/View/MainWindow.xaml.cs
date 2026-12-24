@@ -1,14 +1,14 @@
 ﻿using System.ComponentModel;
 using System.Windows;
+using InputCounter.Ui.Controls;
 using InputCounter.Ui.ViewModel;
-using MahApps.Metro.Controls;
 
 namespace InputCounter.Ui.View;
 
 /// <summary>
 /// Interaction logic for MainWindow.xaml
 /// </summary>
-public partial class MainWindow : MetroWindow
+public partial class MainWindow : TerminalWindow
 {
     /// <summary>
     /// Indicates whether the asynchronous close operation is already running.
@@ -32,6 +32,8 @@ public partial class MainWindow : MetroWindow
     {
         if (DataContext is not MainWindowViewModel viewModel) 
             return;
+
+        viewModel.CloseRequested += (_, _) => Close();
 
         await viewModel.InitViewModelAsync();
         await viewModel.InitDataAsync();

@@ -151,4 +151,74 @@ public sealed class ClickCountTests
         result.Should().Contain("50");
         result.Should().Contain("%");
     }
+
+    [Fact]
+    public void PercentageKeyboardText_ShouldBeEmpty_WhenPreviousKeyboardIsZero()
+    {
+        // Arrange
+        var clickCount = new ClickCount
+        {
+            TodayKeyboard = 42,
+            PreviousKeyboard = 0
+        };
+
+        // Act
+        var result = clickCount.PercentageKeyboardText;
+
+        // Assert
+        result.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void PercentageKeyboardText_ShouldExceedOneHundred_WhenTodayIsGreaterThanPrevious()
+    {
+        // Arrange
+        var clickCount = new ClickCount
+        {
+            TodayKeyboard = 150,
+            PreviousKeyboard = 100
+        };
+
+        // Act
+        var result = clickCount.PercentageKeyboardText;
+
+        // Assert
+        result.Should().StartWith("150").And.EndWith("%");
+    }
+
+    [Fact]
+    public void PercentageMouseText_ShouldExceedOneHundred_WhenTodayIsGreaterThanPrevious()
+    {
+        // Arrange
+        var clickCount = new ClickCount
+        {
+            TodayMouseLeft = 100,
+            TodayMouseRight = 50,
+            PreviousMouseLeft = 60,
+            PreviousMouseRight = 40
+        };
+
+        // Act
+        var result = clickCount.PercentageMouseText;
+
+        // Assert
+        result.Should().StartWith("150").And.EndWith("%");
+    }
+
+    [Fact]
+    public void TodayMouseButtons_ShouldContainLeftAndRightCount()
+    {
+        // Arrange
+        var clickCount = new ClickCount
+        {
+            TodayMouseLeft = 3,
+            TodayMouseRight = 2
+        };
+
+        // Act
+        var result = clickCount.TodayMouseButtons;
+
+        // Assert
+        result.Should().Be("L: 3, R: 2");
+    }
 }

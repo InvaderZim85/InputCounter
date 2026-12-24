@@ -26,10 +26,22 @@ public sealed partial class MouseStats : CommonStats
     public partial string MaxCountLeft { get; set; } = "/";
 
     /// <summary>
+    /// Gets or sets the day of the max. left count
+    /// </summary>
+    [ObservableProperty]
+    public partial string MaxCountLeftDay { get; set; } = string.Empty;
+
+    /// <summary>
     /// Gets or sets the max. count
     /// </summary>
     [ObservableProperty]
     public partial string MaxCountRight { get; set; } = "/";
+
+    /// <summary>
+    /// Gets or sets the day of the max. right count
+    /// </summary>
+    [ObservableProperty]
+    public partial string MaxCountRightDay { get; set; } = string.Empty;
 
     /// <summary>
     /// Gets or sets the average left count

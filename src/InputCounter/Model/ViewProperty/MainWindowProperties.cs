@@ -58,6 +58,12 @@ internal sealed partial class MainWindowProperties : ObservableObject
     public partial string TotalCountMouse { get; set; } = string.Empty;
 
     /// <summary>
+    /// Gets or sets the left and right click count of the mouse
+    /// </summary>
+    [ObservableProperty]
+    public partial string TodayMouseButtons { get; set; } = string.Empty;
+
+    /// <summary>
     /// Gets or sets the total count in percentage for the mouse
     /// </summary>
     [ObservableProperty]
@@ -98,22 +104,28 @@ internal sealed partial class MainWindowProperties : ObservableObject
     public partial string WindowHeader { get; set; } = "Input Counter";
 
     /// <summary>
-    /// Gets or sets the stats header
+    /// Gets or sets the version of the application
     /// </summary>
     [ObservableProperty]
-    public partial string StatsHeader { get; set; } = "Statistics";
+    public partial string Version { get; set; } = string.Empty;
 
     /// <summary>
-    /// Gets or sets the header of the keyboard stats
+    /// Gets or sets the status text (last update or the answer of the command line)
     /// </summary>
     [ObservableProperty]
-    public partial string StatsHeaderKeyboard { get; set; } = "Keyboard";
+    public partial string StatusText { get; set; } = string.Empty;
 
     /// <summary>
-    /// Gets or sets the header of hte mouse stats
+    /// Gets or sets the value which indicates whether the status text is a warning
     /// </summary>
-    [ObservableProperty] 
-    public partial string StatsHeaderMouse { get; set; } = "Mouse";
+    [ObservableProperty]
+    public partial bool IsStatusWarning { get; set; }
+
+    /// <summary>
+    /// Gets or sets the input of the command line
+    /// </summary>
+    [ObservableProperty]
+    public partial string CommandText { get; set; } = string.Empty;
 
     /// <summary>
     /// Gets or sets the value which indicates if the application should be always on top

@@ -1,8 +1,13 @@
-﻿using Serilog;
+﻿using InputCounter.Properties;
+
+using Serilog;
+
+using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.Diagnostics;
+using System.Reflection;
 using System.Threading.Tasks;
-using System;
 using System.Windows;
 
 namespace InputCounter.Common;
@@ -13,6 +18,11 @@ namespace InputCounter.Common;
 internal static class Helper
 {
     /// <summary>
+    /// Stores the cached application version string returned by the assembly metadata.
+    /// </summary>
+    private static string _versionNumber = string.Empty;
+    
+    /// <summary>
     /// Init the logger
     /// </summary>
     public static void InitLogger()
@@ -20,6 +30,19 @@ internal static class Helper
         Log.Logger = new LoggerConfiguration().WriteTo.File("logs/log_.log", rollingInterval: RollingInterval.Day,
                 outputTemplate: "{Timestamp:yyyy-MM-dd HH:mm:ss} [{Level:u3}] {Message:lj}{NewLine}{Exception}")
             .CreateLogger();
+    }
+
+    /// <summary>
+    /// Gets the application version from the executing assembly metadata.
+    /// </summary>
+    /// <return>The cached application version string prefixed with v.</return>
+    public static string GetVersion()
+    {
+        if (!string.IsNullOrEmpty(_versionNumber))
+            return _versionNumber;
+
+        _versionNumber = $"v{Assembly.GetExecutingAssembly().GetName().Version}";
+        return _versionNumber;
     }
 
     /// <summary>
@@ -54,7 +77,7 @@ internal static class Helper
          *  -1920       0        1920      3840
          *
          */
-        var settings = Properties.Settings.Default;
+        var settings = Settings.Default;
         if (settings.WindowPosX == 0 || settings.WindowPosY == 0)
         {
             window.WindowStartupLocation = WindowStartupLocation.CenterScreen;
@@ -123,8 +146,32 @@ internal static class Helper
     /// <param name="window">The window</param>
     public static void SaveWindowPosition(Window window)
     {
-        Properties.Settings.Default.WindowPosX = window.Left;
-        Properties.Settings.Default.WindowPosY = window.Top;
-        Properties.Settings.Default.Save();
+        Settings.Default.WindowPosX = window.Left;
+        Settings.Default.WindowPosY = window.Top;
+        Settings.Default.Save();
+    }
+    
+    /// <summary>
+    /// Opens the specified URL using the operating system's default handler.
+    /// </summary>
+    /// <param name="url">The URL to open. If null, empty, or whitespace, no action is taken.</param>
+    public static void OpenUrl(string url)
+    {
+        if (string.IsNullOrWhiteSpace(url))
+            return;
+
+        try
+        {
+            Process.Start(new ProcessStartInfo
+            {
+                FileName = url,
+                UseShellExecute = true
+            });
+        }
+        catch (Exception ex)
+        {
+            Log.Warning(ex, "Can't open URL '{url}'.", url);
+        }
+        
     }
 }

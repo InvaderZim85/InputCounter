@@ -1,10 +1,11 @@
 ﻿using CommunityToolkit.Mvvm.ComponentModel;
-
-using MahApps.Metro.Controls.Dialogs;
+using CommunityToolkit.Mvvm.Input;
 
 using Serilog;
 
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using System.Runtime.CompilerServices;
 using System.Threading.Tasks;
 using System.Windows;
@@ -15,19 +16,54 @@ namespace InputCounter.Ui.ViewModel;
 /// <summary>
 /// Provides the base functions of a view model
 /// </summary>
-internal abstract class ViewModelBase : ObservableObject
+internal abstract partial class ViewModelBase : ObservableObject
 {
     /// <summary>
-    /// The instance of the mah apps dialog coordinator
+    /// Contains the open dialogs. The last one is visible.
     /// </summary>
-    private readonly IDialogCoordinator _dialogCoordinator;
+    private readonly List<DialogState> _openDialogs = [];
 
     /// <summary>
-    /// Creates a new instance of the <see cref="ViewModelBase"/>
+    /// Gets the visible dialog or <see langword="null"/> when no dialog is open. The dialog is rendered by the template of the window.
     /// </summary>
-    protected ViewModelBase()
+    [ObservableProperty]
+    public partial DialogState? Dialog { get; private set; }
+
+    /// <summary>
+    /// Closes the visible dialog (only possible if the dialog doesn't show a running process).
+    /// </summary>
+    [RelayCommand]
+    private void CloseDialog()
     {
-        _dialogCoordinator = DialogCoordinator.Instance;
+        if (Dialog is { IsBusy: false } dialog)
+            RemoveDialog(dialog);
+    }
+
+    /// <summary>
+    /// Adds a new dialog and shows it.
+    /// </summary>
+    /// <param name="dialog">The dialog</param>
+    private void AddDialog(DialogState dialog)
+    {
+        RunOnUiThread(() =>
+        {
+            _openDialogs.Add(dialog);
+            Dialog = dialog;
+        });
+    }
+
+    /// <summary>
+    /// Removes the dialog and shows the previous one (if there is any).
+    /// </summary>
+    /// <param name="dialog">The dialog</param>
+    private void RemoveDialog(DialogState dialog)
+    {
+        RunOnUiThread(() =>
+        {
+            _openDialogs.Remove(dialog);
+            Dialog = _openDialogs.LastOrDefault();
+            dialog.SetClosed();
+        });
     }
 
     /// <summary>
@@ -71,7 +107,11 @@ internal abstract class ViewModelBase : ObservableObject
     protected async Task ShowErrorAsync(Exception ex, [CallerMemberName] string caller = "")
     {
         Log.Error(ex, "An error has occurred. Caller: {caller}", caller);
-        await _dialogCoordinator.ShowMessageAsync(this, "Error", $"An error has occurred: {ex.Message}");
+
+        var dialog = new DialogState("Error", $"An error has occurred: {ex.Message}", false);
+        AddDialog(dialog);
+
+        await dialog.Closed;
     }
 
     /// <summary>
@@ -79,16 +119,28 @@ internal abstract class ViewModelBase : ObservableObject
     /// </summary>
     /// <param name="title">The title of the dialog</param>
     /// <param name="message">The message of the dialog</param>
-    /// <param name="setIndeterminate">true to set the controller to indeterminate, otherwise false (optional)</param>
-    /// <returns>The progress controller</returns>
-    protected async Task<ProgressDialogController> ShowProgress(string title, string message, bool setIndeterminate = true)
+    /// <returns>The progress dialog. Dispose it to close the dialog</returns>
+    protected async Task<IDisposable> ShowProgressAsync(string title, string message)
     {
-        var controller = await _dialogCoordinator.ShowProgressAsync(this, title, message);
-        if (setIndeterminate)
-            controller.SetIndeterminate();
+        var dialog = new DialogState(title, message, true);
+        AddDialog(dialog);
 
-        return controller;
+        // Give the UI the chance to render the dialog before the work starts
+        await Dispatcher.Yield(DispatcherPriority.ContextIdle);
+
+        return new ProgressScope(() => RemoveDialog(dialog));
     }
-    
-    
+
+    /// <summary>
+    /// Closes a progress dialog when it's disposed
+    /// </summary>
+    /// <param name="close">The action which closes the dialog</param>
+    private sealed class ProgressScope(Action close) : IDisposable
+    {
+        /// <inheritdoc />
+        public void Dispose()
+        {
+            close();
+        }
+    }
 }

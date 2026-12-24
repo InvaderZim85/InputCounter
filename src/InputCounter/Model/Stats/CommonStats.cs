@@ -20,6 +20,12 @@ public partial class CommonStats : ObservableObject
     public partial string MaxCount { get; set; } = "/";
 
     /// <summary>
+    /// Gets or sets the day of the max. count
+    /// </summary>
+    [ObservableProperty]
+    public partial string MaxCountDay { get; set; } = string.Empty;
+
+    /// <summary>
     /// Gets or sets the average count
     /// </summary>
     [ObservableProperty]
@@ -30,4 +36,10 @@ public partial class CommonStats : ObservableObject
     /// </summary>
     [ObservableProperty]
     public partial string DateRange { get; set; } = string.Empty;
+
+    /// <summary>
+    /// Gets or sets the number of days of the date range
+    /// </summary>
+    [ObservableProperty]
+    public partial string DayCount { get; set; } = string.Empty;
 }
