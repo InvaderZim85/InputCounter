@@ -8,7 +8,9 @@ using InputCounter.Model;
 using InputCounter.Model.Stats;
 using Microsoft.EntityFrameworkCore;
 
+using System.Collections.Generic;
 using System.Threading;
+using System.Windows.Automation.Peers;
 
 using ZimLabs.CoreLib;
 
@@ -128,6 +130,72 @@ internal sealed class AppDbContext : DbContext
 
         await SaveChangesAsync(cancellationToken);
     }
+
+    /// <summary>
+    /// Adds multiple keys in a single batch.
+    /// </summary>
+    /// <param name="keys">The keys which should be added.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The awaitable task.</returns>
+    public async Task InsertKeysAsync(IReadOnlyCollection<Key> keys, CancellationToken cancellationToken)
+    {
+        if (keys.Count == 0)
+            return;
+
+        var today = DateTime.Today;
+
+        // Update the daily keyboard count
+        var countEntry = await KeyboardClickCount
+            .FirstOrDefaultAsync(f => f.Day == today, cancellationToken)
+            .ConfigureAwait(false);
+
+        if (countEntry is null)
+        {
+            KeyboardClickCount.Add(new KeyboardClickCountDbModel
+            {
+                Day = today,
+                Count = keys.Count
+            });
+        }
+        else
+            countEntry.Count += keys.Count;
+        
+        // Update the key-specific counts
+        var groupedKeys = keys
+            .GroupBy(key => key)
+            .Select(group => new
+            {
+                group.Key,
+                KeyCode = (int)group.Key,
+                Count = group.Count()
+            })
+            .ToList();
+
+        var keyCodes = groupedKeys.Select(s => s.KeyCode).ToHashSet();
+
+        var existingKeyEntries = await KeyboardKeyCount
+            .Where(w => keyCodes.Contains(w.KeyCode))
+            .ToDictionaryAsync(entry => entry.KeyCode, cancellationToken)
+            .ConfigureAwait(false);
+
+        foreach (var groupedKey in groupedKeys)
+        {
+            if (!existingKeyEntries.TryGetValue(groupedKey.KeyCode, out var keyEntry))
+            {
+                KeyboardKeyCount.Add(new KeyboardKeyCountDbModel
+                {
+                    KeyCode = groupedKey.KeyCode,
+                    Key = groupedKey.Key.ToString(),
+                    Count = groupedKey.Count
+                });
+            }
+            else
+                keyEntry.Count += groupedKey.Count;
+        }
+
+        await SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+
+    }
     #endregion
 
     #region Mouse
@@ -191,7 +259,7 @@ internal sealed class AppDbContext : DbContext
     {
         var today = DateTime.Today;
         
-        var entry = await MouseClickCount.FirstOrDefaultAsync(f => f.Day.Date == today, cancellationToken);
+        var entry = await MouseClickCount.FirstOrDefaultAsync(f => f.Day == today, cancellationToken);
         if (entry == null)
         {
             MouseClickCount.Add(new MouseClickCountDbModel
@@ -215,6 +283,46 @@ internal sealed class AppDbContext : DbContext
         }
 
         await SaveChangesAsync(cancellationToken);
+    }
+    
+    /// <summary>
+    /// Adds multiple mouse actions in a single batch.
+    /// </summary>
+    /// <param name="messages">The mouse actions which should be added.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The awaitable task.</returns>
+    public async Task InsertMouseActionsAsync(IReadOnlyCollection<MouseActionType> messages, CancellationToken cancellationToken)
+    {
+        if (messages.Count == 0)
+            return;
+
+        var today = DateTime.Today;
+
+        var leftCount = messages.Count(c => c == MouseActionType.LeftButtonDown);
+        var rightCount = messages.Count(c => c == MouseActionType.RightButtonDown);
+
+        if (leftCount == 0 && rightCount == 0)
+            return;
+
+        var entry = await MouseClickCount.FirstOrDefaultAsync(f => f.Day == today, cancellationToken)
+            .ConfigureAwait(false);
+
+        if (entry == null)
+        {
+            MouseClickCount.Add(new MouseClickCountDbModel
+            {
+                Day = today,
+                LeftCount = leftCount,
+                RightCount = rightCount
+            });
+        }
+        else
+        {
+            entry.LeftCount += leftCount;
+            entry.RightCount += rightCount;
+        }
+
+        await SaveChangesAsync(cancellationToken).ConfigureAwait(false);
     }
     #endregion
 

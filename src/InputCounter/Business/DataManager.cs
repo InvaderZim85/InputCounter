@@ -1,21 +1,23 @@
-﻿using System;
-using System.Collections.Concurrent;
-using System.Collections.Generic;
-using System.Threading;
-using System.Threading.Tasks;
-using System.Windows;
-using System.Windows.Input;
-using InputCounter.Common.Enums;
+﻿using InputCounter.Common.Enums;
 using InputCounter.Common.Hook;
 using InputCounter.Data;
 using InputCounter.Hooks;
 using InputCounter.Model;
 using InputCounter.Model.Stats;
+
 using Microsoft.EntityFrameworkCore;
+
 using Serilog;
 
+using System;
+using System.Collections.Concurrent;
+using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
 using System.Timers;
+using System.Windows;
+using System.Windows.Input;
 
 using Timer = System.Timers.Timer;
 
@@ -69,6 +71,11 @@ internal sealed class DataManager : IDisposable
     /// </summary>
     private static readonly TimeSpan QueuePollingInterval = TimeSpan.FromMilliseconds(50);
 
+    /// <summary>
+    /// The maximum number of queued entries processed in a single batch.
+    /// </summary>
+    private const int MaxQueueBatchSize = 500;
+    
     /// <summary>
     /// Contains the keyboard key queue
     /// </summary>
@@ -326,12 +333,15 @@ internal sealed class DataManager : IDisposable
 
         // Step 4: Stop the consumer
         _stopRequested = true;
-        _consumerCancellationTokenSource?.Cancel();
+        await _consumerCancellationTokenSource?.CancelAsync()!;
 
-        // Step 5: Wait for the consumer threads to stop
+        // Step 5: Wait for the consumer tasks to stop
         await WaitForConsumerTasksAsync().ConfigureAwait(false);
+
+        // Step 6: Flush remaining queued entries
+        await FlushQueuesAsync(CancellationToken.None).ConfigureAwait(false);
         
-        // Step 6: Clear the thread list
+        // Step 7: Clear the consumer references
         _consumerCancellationTokenSource?.Dispose();
         _consumerCancellationTokenSource = null;
         _keyboardConsumerTask = null;
@@ -364,6 +374,36 @@ internal sealed class DataManager : IDisposable
         catch (OperationCanceledException)
         {
             // Expected when stopping the consumer
+        }
+    }
+    
+    /// <summary>
+    /// Flushes all remaining queued entries to the database.
+    /// </summary>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The awaitable task.</returns>
+    private async Task FlushQueuesAsync(CancellationToken cancellationToken)
+    {
+        while (!_keyboardQueue.IsEmpty)
+        {
+            var keys = DequeueKeyboardBatch();
+
+            if (keys.Count == 0)
+                break;
+
+            await using var context = new AppDbContext();
+            await context.InsertKeysAsync(keys, cancellationToken).ConfigureAwait(false);
+        }
+
+        while (!_mouseQueue.IsEmpty)
+        {
+            var mouseActions = DequeueMouseBatch();
+
+            if (mouseActions.Count == 0)
+                break;
+
+            await using var context = new AppDbContext();
+            await context.InsertMouseActionsAsync(mouseActions, cancellationToken).ConfigureAwait(false);
         }
     }
 
@@ -447,10 +487,13 @@ internal sealed class DataManager : IDisposable
         {
             while (!cancellationToken.IsCancellationRequested)
             {
-                await using var context = new AppDbContext();
-                
-                while (_keyboardQueue.TryDequeue(out var key))
-                    await context.InsertKeyAsync(key, cancellationToken).ConfigureAwait(false);
+                var keys = DequeueKeyboardBatch();
+
+                if (keys.Count > 0)
+                {
+                    await using var context = new AppDbContext();
+                    await context.InsertKeysAsync(keys, cancellationToken).ConfigureAwait(false);
+                }
 
                 await Task.Delay(QueuePollingInterval, cancellationToken).ConfigureAwait(false);
             }
@@ -464,6 +507,20 @@ internal sealed class DataManager : IDisposable
             Log.Error(ex, "Error while consuming the keyboard queue.");
         }
     }
+    
+    /// <summary>
+    /// Dequeues a batch of keyboard entries.
+    /// </summary>
+    /// <returns>The dequeued keyboard entries.</returns>
+    private List<Key> DequeueKeyboardBatch()
+    {
+        var result = new List<Key>(MaxQueueBatchSize);
+
+        while (result.Count < MaxQueueBatchSize && _keyboardQueue.TryDequeue(out var key))
+            result.Add(key);
+
+        return result;
+    }
 
     /// <summary>
     /// Consumes the mouse queue
@@ -476,10 +533,13 @@ internal sealed class DataManager : IDisposable
         {
             while (!cancellationToken.IsCancellationRequested)
             {
-                await using var context = new AppDbContext();
+                var mouseActions = DequeueMouseBatch();
 
-                while (_mouseQueue.TryDequeue(out var message))
-                    await context.InsertMouseActionAsync(message, cancellationToken).ConfigureAwait(false);
+                if (mouseActions.Count > 0)
+                {
+                    await using var context = new AppDbContext();
+                    await context.InsertMouseActionsAsync(mouseActions, cancellationToken).ConfigureAwait(false);
+                }
 
                 await Task.Delay(QueuePollingInterval, cancellationToken).ConfigureAwait(false);
             }
@@ -493,6 +553,21 @@ internal sealed class DataManager : IDisposable
             Log.Error(ex, "Error while consuming the mouse queue.");
         }
     }
+    
+    /// <summary>
+    /// Dequeues a batch of mouse entries.
+    /// </summary>
+    /// <returns>The dequeued mouse entries.</returns>
+    private List<MouseActionType> DequeueMouseBatch()
+    {
+        var result = new List<MouseActionType>(MaxQueueBatchSize);
+
+        while (result.Count < MaxQueueBatchSize && _mouseQueue.TryDequeue(out var action))
+            result.Add(action);
+
+        return result;
+    }
+
 
     #endregion
 
