@@ -94,7 +94,7 @@ internal sealed class ClickCount
     /// <returns>The percentage or an empty string when there is no previous value</returns>
     private static string FormatPercentage(int today, int previous)
     {
-        return previous == 0 ? string.Empty : $"{CalculatePercentage(today, previous):N2}%";
+        return previous == 0 ? "↳ __,__%" : $"↳ {CalculatePercentage(today, previous):N2}%";
     }
 
     /// <summary>

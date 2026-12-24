@@ -15,7 +15,7 @@ internal static class DatabaseInitializer
     /// <returns>The awaitable task.</returns>
     public static async Task InitializeAsync()
     {
-        await using var context = new AppDbContext(false);
+        await using var context = new AppDbContext();
         await context.Database.MigrateAsync();
     }
 }

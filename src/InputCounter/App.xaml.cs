@@ -30,6 +30,9 @@ public partial class App : Application
 
         try
         {
+            Log.Information("Start InputCounter.");
+            Log.Information("Version: {version}", Helper.GetVersion());
+            
             await DatabaseInitializer.InitializeAsync();
 
             _mainWindow = new MainWindow();
@@ -59,15 +62,8 @@ public partial class App : Application
     /// <param name="e">The event arguments</param>
     private void App_OnExit(object sender, ExitEventArgs e)
     {
-        try
-        {
-            if (_mainWindow != null)
-                Helper.SaveWindowPosition(_mainWindow);
-        }
-        finally
-        {
-            Log.CloseAndFlush();
-        }
+        Log.Information("Shutdown application.");
         
+        Log.CloseAndFlush();
     }
 }

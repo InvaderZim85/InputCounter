@@ -10,10 +10,4 @@ internal interface IAppDbContextFactory
     /// </summary>
     /// <returns>The created database context.</returns>
     AppDbContext Create();
-
-    /// <summary>
-    /// Creates a new application database context with change tracking disabled.
-    /// </summary>
-    /// <returns>The created database context with tracking disabled.</returns>
-    AppDbContext CreateWithoutTracking();
 }

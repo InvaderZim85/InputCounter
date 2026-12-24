@@ -1,7 +1,11 @@
-﻿using System.ComponentModel;
+﻿using InputCounter.Common;
+
+using System.ComponentModel;
 using System.Windows;
 using InputCounter.Ui.Controls;
 using InputCounter.Ui.ViewModel;
+
+using Serilog;
 
 namespace InputCounter.Ui.View;
 
@@ -21,6 +25,9 @@ public partial class MainWindow : TerminalWindow
     public MainWindow()
     {
         InitializeComponent();
+
+        Loaded += MainWindow_OnLoaded;
+        Closing += MainWindow_OnClosing;
     }
 
     /// <summary>
@@ -52,6 +59,11 @@ public partial class MainWindow : TerminalWindow
         e.Cancel = true;
         _isClosing = true;
         
+        // Save the window position
+        Log.Information("Save window position.");
+        Helper.SaveWindowPosition(this);
+
+        Log.Information("Close main window.");
         if (DataContext is MainWindowViewModel viewModel)
             await viewModel.CloseViewModelAsync();
 

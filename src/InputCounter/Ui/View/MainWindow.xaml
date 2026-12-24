@@ -12,12 +12,9 @@
     MinWidth="680"
     MinHeight="450"
     Caption="Input Counter"
-    Closing="MainWindow_OnClosing"
-    Loaded="MainWindow_OnLoaded"
     ResizeMode="CanMinimize"
     SubCaption="{Binding ViewProperties.Version}"
     Topmost="{Binding ViewProperties.AlwaysOnTop}"
-    WindowStartupLocation="CenterScreen"
     mc:Ignorable="d">
     <Window.DataContext>
         <viewModel:MainWindowViewModel />
@@ -30,9 +27,21 @@
         </Grid.RowDefinitions>
 
         <StackPanel Grid.Row="0" Margin="17,10,17,0">
-            <TextBlock Height="17" Margin="0,0,0,4">
-                <Run Foreground="{StaticResource Terminal.Brush.InkDim}" Text="C:\&gt;" /><Run Text=" inputcounter today" />
-            </TextBlock>
+            <Grid ColumnDefinitions="*,Auto">
+                <TextBlock
+                    Grid.Column="0"
+                    Height="17"
+                    Margin="0,0,0,4">
+                    <Run Foreground="{StaticResource Terminal.Brush.InkDim}" Text="C:\&gt;" /><Run Text=" inputcounter today" />
+                </TextBlock>
+
+                <TextBlock
+                    Grid.Column="1"
+                    DockPanel.Dock="Right"
+                    Style="{StaticResource Terminal.Text.Dim}"
+                    Text="{Binding ViewProperties.ClockText}" />
+            </Grid>
+
 
             <!--  Today: Keyboard  -->
             <Grid Height="26" Margin="0">
@@ -152,7 +161,7 @@
                         <TextBlock
                             DockPanel.Dock="Left"
                             Style="{StaticResource Terminal.Text}"
-                            Text="Total key strokes" />
+                            Text="┏ Total key strokes" />
                         <TextBox
                             DockPanel.Dock="Right"
                             Style="{StaticResource Terminal.Value}"
@@ -162,7 +171,7 @@
                         <TextBlock
                             DockPanel.Dock="Left"
                             Style="{StaticResource Terminal.Text}"
-                            Text="Max. key strokes" />
+                            Text="┣ Max. key strokes" />
                         <TextBox
                             DockPanel.Dock="Right"
                             Style="{StaticResource Terminal.Value.Dim}"
@@ -177,7 +186,7 @@
                         <TextBlock
                             DockPanel.Dock="Left"
                             Style="{StaticResource Terminal.Text}"
-                            Text="Avg. key strokes" />
+                            Text="┣ Avg. key strokes" />
                         <TextBox
                             DockPanel.Dock="Right"
                             Style="{StaticResource Terminal.Value}"
@@ -187,7 +196,7 @@
                         <TextBlock
                             DockPanel.Dock="Left"
                             Style="{StaticResource Terminal.Text}"
-                            Text="Most used key" />
+                            Text="┣ Most used key" />
                         <TextBox
                             DockPanel.Dock="Right"
                             Style="{StaticResource Terminal.Value}"
@@ -197,7 +206,7 @@
                         <TextBlock
                             DockPanel.Dock="Left"
                             Style="{StaticResource Terminal.Text}"
-                            Text="Least used key" />
+                            Text="┗ Least used key" />
                         <TextBox
                             DockPanel.Dock="Right"
                             Style="{StaticResource Terminal.Value}"
@@ -261,7 +270,7 @@
                             Grid.Row="1"
                             Grid.Column="0"
                             Style="{StaticResource Terminal.Text}"
-                            Text="Total" />
+                            Text="┣ Total" />
 
                         <TextBox
                             Grid.Row="1"
@@ -285,7 +294,7 @@
                             Grid.Row="2"
                             Grid.Column="0"
                             Style="{StaticResource Terminal.Text}"
-                            Text="Max." />
+                            Text="┣ Max." />
 
                         <TextBox
                             Grid.Row="2"
@@ -304,6 +313,11 @@
                             Grid.Column="3"
                             Style="{StaticResource Terminal.Value}"
                             Text="{Binding ViewProperties.MouseStats.MaxCountRight, Mode=OneWay}" />
+
+                        <TextBlock
+                            Grid.Row="3"
+                            Grid.Column="0"
+                            Text="┃" />
 
                         <TextBox
                             Grid.Row="3"
@@ -327,7 +341,7 @@
                             Grid.Row="4"
                             Grid.Column="0"
                             Style="{StaticResource Terminal.Text}"
-                            Text="Avg." />
+                            Text="┗ Avg." />
 
                         <TextBox
                             Grid.Row="4"
@@ -372,7 +386,15 @@
                         Stroke="{StaticResource Terminal.Brush.Background}"
                         StrokeThickness="1.5" />
                 </Grid>
-                <TextBlock Style="{StaticResource Terminal.Text.Dim}" Text="{Binding ViewProperties.StatusText}" />
+
+                <DockPanel LastChildFill="False">
+                    <TextBlock
+                        DockPanel.Dock="Left"
+                        Style="{StaticResource Terminal.Text.Dim}"
+                        Text="{Binding ViewProperties.StatusText}" />
+                </DockPanel>
+
+
             </StackPanel>
 
             <DockPanel Height="17">

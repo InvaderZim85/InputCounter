@@ -78,14 +78,11 @@ internal static class Helper
          *
          */
         var settings = Settings.Default;
-        if (settings.WindowPosX == 0 || settings.WindowPosY == 0)
-        {
+        if (!settings.WindowPositionSaved)
             window.WindowStartupLocation = WindowStartupLocation.CenterScreen;
-        }
         else
         {
             // NOTE: The following code is needed for setups with multiple displays
-
             switch (settings.WindowPosX)
             {
                 // Before we set the window position, let's check if the position is within the visible area
@@ -148,6 +145,7 @@ internal static class Helper
     {
         Settings.Default.WindowPosX = window.Left;
         Settings.Default.WindowPosY = window.Top;
+        Settings.Default.WindowPositionSaved = true;
         Settings.Default.Save();
     }
     

@@ -2,6 +2,9 @@
 
 using InputCounter.Model.Stats;
 
+using System;
+using System.Globalization;
+
 namespace InputCounter.Model.ViewProperty;
 
 /// <summary>
@@ -132,6 +135,12 @@ internal sealed partial class MainWindowProperties : ObservableObject
     /// </summary>
     [ObservableProperty]
     public partial bool AlwaysOnTop { get; set; }
-    
+
+    /// <summary>
+    /// Gets or sets the current clock text.
+    /// </summary>
+    [ObservableProperty]
+    public partial string ClockText { get; set; } = DateTime.Now.ToString("HH:mm:ss", CultureInfo.InvariantCulture);
+
     #endregion
 }

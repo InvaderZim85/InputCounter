@@ -9,8 +9,9 @@ using InputCounter.Model.ViewProperty;
 
 using System;
 using System.ComponentModel;
-using System.Reflection;
+using System.Globalization;
 using System.Threading.Tasks;
+using System.Windows.Threading;
 
 namespace InputCounter.Ui.ViewModel;
 
@@ -33,6 +34,14 @@ internal sealed partial class MainWindowViewModel : ViewModelBase, IDisposable
     /// Provides methods for opening dialogs.
     /// </summary>
     private readonly IDialogService _dialogService;
+
+    /// <summary>
+    /// The timer that updates the clock-related view state at regular intervals.
+    /// </summary>
+    private readonly DispatcherTimer _clockTimer = new()
+    {
+        Interval = TimeSpan.FromSeconds(1)
+    };
 
     // /// <summary>
     // /// Gets or sets the properties which are used by the <see cref="MainWindow"/>
@@ -167,11 +176,13 @@ internal sealed partial class MainWindowViewModel : ViewModelBase, IDisposable
             ViewProperties.Version = Helper.GetVersion();
             ViewProperties.WindowHeader = $"Input Counter - {ViewProperties.Version}";
 
+            // Add the clock event
+            _clockTimer.Tick += OnClockTimerOnTick;
+            _clockTimer.Start();
+            
             // Add the events
             _dataManager.KeyboardClicked += OnDataManagerOnKeyboardClicked;
-
             _dataManager.MouseClicked += OnDataManagerOnMouseClicked;
-
             _dataManager.StatsUpdated += OnDataManagerOnStatsUpdated;
 
             _dataManager.Start();
@@ -180,6 +191,16 @@ internal sealed partial class MainWindowViewModel : ViewModelBase, IDisposable
         {
             await ShowErrorAsync(ex);
         }
+    }
+
+    /// <summary>
+    /// Updates the displayed clock text when the clock timer raises a tick event.
+    /// </summary>
+    /// <param name="o">The source of the timer tick event.</param>
+    /// <param name="eventArgs">The event data associated with the timer tick.</param>
+    private void OnClockTimerOnTick(object? o, EventArgs eventArgs)
+    {
+        ViewProperties.ClockText = DateTime.Now.ToString("HH:mm:ss", CultureInfo.InvariantCulture);
     }
 
     /// <summary>
@@ -359,8 +380,11 @@ internal sealed partial class MainWindowViewModel : ViewModelBase, IDisposable
         if (_disposed)
             return;
 
-        ViewProperties.PropertyChanged -= ViewPropertiesOnPropertyChanged;
+        _clockTimer.Stop();
+        _clockTimer.Tick -= OnClockTimerOnTick;
         
+        ViewProperties.PropertyChanged -= ViewPropertiesOnPropertyChanged;
+
         _dataManager.KeyboardClicked -= OnDataManagerOnKeyboardClicked;
         _dataManager.MouseClicked -= OnDataManagerOnMouseClicked;
         _dataManager.StatsUpdated -= OnDataManagerOnStatsUpdated;
@@ -378,6 +402,9 @@ internal sealed partial class MainWindowViewModel : ViewModelBase, IDisposable
         if (_disposed)
             return;
 
+        _clockTimer.Stop();
+        _clockTimer.Tick -= OnClockTimerOnTick;
+        
         ViewProperties.PropertyChanged -= ViewPropertiesOnPropertyChanged;
         
         _dataManager.KeyboardClicked -= OnDataManagerOnKeyboardClicked;

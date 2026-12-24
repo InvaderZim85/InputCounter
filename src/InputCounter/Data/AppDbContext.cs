@@ -22,11 +22,6 @@ namespace InputCounter.Data;
 /// </summary>
 public sealed class AppDbContext : DbContext
 {
-    /// <summary>
-    /// Indicates whether query tracking is disabled for the database context.
-    /// </summary>
-    private bool _disableTracking;
-
     #region DbSets
     /// <summary>
     /// Gets or sets the keyboard click count table
@@ -47,11 +42,7 @@ public sealed class AppDbContext : DbContext
     /// <summary>
     /// Initializes a database context used to access input counter data.
     /// </summary>
-    /// <param name="disableTracking">A value indicating whether query tracking should be disabled.</param>
-    public AppDbContext(bool disableTracking)
-    {
-        _disableTracking = disableTracking;
-    }
+    public AppDbContext() { }
 
     /// <summary>
     /// Creates a new instance of the <see cref="AppDbContext"/>.
@@ -325,7 +316,7 @@ public sealed class AppDbContext : DbContext
             var average = await KeyboardClickCount.AsNoTracking().AverageAsync(a => a.Count);
 
             result.KeyboardStats.MaxCount = maxEntry.Count.ToString("N0");
-            result.KeyboardStats.MaxCountDay = maxEntry.Day.ToString("dd.MM.yyyy");
+            result.KeyboardStats.MaxCountDay = maxEntry.Day.ToString("dd.MM.yyyy", CultureInfo.InvariantCulture);
             result.KeyboardStats.AverageCount = average.ToString("N0", CultureInfo.InvariantCulture);
             result.KeyboardStats.TotalCount = totalCount.ToString("N0");
         }
@@ -358,20 +349,20 @@ public sealed class AppDbContext : DbContext
             var maxEntryRight = tmpMouseClicks.MaxBy(m => m.RightCount) ?? new MouseClickCountDbModel();
 
             result.MouseStats.MaxCount = maxEntryTotal.TotalCount.ToString("N0");
-            result.MouseStats.MaxCountDay = maxEntryTotal.Day.ToString("dd.MM.yyyy");
+            result.MouseStats.MaxCountDay = maxEntryTotal.Day.ToString("dd.MM.yyyy", CultureInfo.InvariantCulture);
             result.MouseStats.MaxCountLeft = maxEntryLeft.LeftCount.ToString("N0");
-            result.MouseStats.MaxCountLeftDay = maxEntryLeft.Day.ToString("dd.MM.yyyy");
+            result.MouseStats.MaxCountLeftDay = maxEntryLeft.Day.ToString("dd.MM.yyyy", CultureInfo.InvariantCulture);
             result.MouseStats.MaxCountRight = maxEntryRight.RightCount.ToString("N0");
-            result.MouseStats.MaxCountRightDay = maxEntryRight.Day.ToString("dd.MM.yyyy");
+            result.MouseStats.MaxCountRightDay = maxEntryRight.Day.ToString("dd.MM.yyyy", CultureInfo.InvariantCulture);
 
             // Average values
             var averageTotal = tmpMouseClicks.Average(a => a.TotalCount);
             var averageLeft = tmpMouseClicks.Average(a => a.LeftCount);
             var averageRight = tmpMouseClicks.Average(a => a.RightCount);
 
-            result.MouseStats.AverageCount = averageTotal.ToString("N0", CultureInfo.InvariantCulture);
-            result.MouseStats.AverageCountLeft = averageLeft.ToString("N0", CultureInfo.InvariantCulture);
-            result.MouseStats.AverageCountRight = averageRight.ToString("N0", CultureInfo.InvariantCulture);
+            result.MouseStats.AverageCount = averageTotal.ToString("N0", CultureInfo.CurrentCulture);
+            result.MouseStats.AverageCountLeft = averageLeft.ToString("N0", CultureInfo.CurrentCulture);
+            result.MouseStats.AverageCountRight = averageRight.ToString("N0", CultureInfo.CurrentCulture);
 
             // Total values
             var total = tmpMouseClicks.Sum(s => s.TotalCount);
@@ -397,9 +388,6 @@ public sealed class AppDbContext : DbContext
             return;
         
         optionsBuilder.UseSqlite($"Data Source = {Path.Combine(Core.GetBaseDirPath(), "InputCountDatabase.db")}");
-
-        if (_disableTracking)
-            optionsBuilder.UseQueryTrackingBehavior(QueryTrackingBehavior.NoTracking);
     }
 
     /// <summary>
