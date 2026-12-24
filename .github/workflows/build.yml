@@ -1,0 +1,58 @@
+name: Build
+
+on:
+  # Every pull request into main: build the merge result (PR + current main)
+  pull_request:
+    branches: [ main ]
+  # After the merge: make sure main still builds
+  push:
+    branches: [ main ]
+  # Start manually in the "Actions" tab
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A new push to the same PR cancels the running build
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build (Release)
+    # WPF (net11.0-windows) can only be built on Windows
+    runs-on: windows-latest
+    timeout-minutes: 20
+
+    env:
+      DOTNET_NOLOGO: true
+      DOTNET_CLI_TELEMETRY_OPTOUT: true
+      DOTNET_SKIP_FIRST_TIME_EXPERIENCE: true
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '11.0.x'
+
+      - name: Restore
+        run: dotnet restore MsSql.Mimic.slnx
+
+      - name: Build
+        run: dotnet build MsSql.Mimic.slnx --configuration Release --no-restore
+
+      # Same publish as build.ps1 (single file, win-x64) - finds publish-only errors
+      - name: Publish
+        run: >
+          dotnet publish MsSql.Mimic/MsSql.Mimic.csproj
+          --configuration Release
+          --runtime win-x64
+          --self-contained false
+          --output publish
+          -p:PublishSingleFile=true
+          -p:DebugType=None
+          -p:DebugSymbols=false
