@@ -40,19 +40,22 @@ jobs:
           dotnet-version: '11.0.x'
 
       - name: Restore
+        working-directory: src
         run: dotnet restore InputCounter.slnx
 
       - name: Build
+        working-directory: src
         run: dotnet build InputCounter.slnx --configuration Release --no-restore
 
       # Same publish as build.ps1 (single file, win-x64) - finds publish-only errors
       - name: Publish
+        working-directory: src
         run: >
           dotnet publish InputCounter/InputCounter.csproj
           --configuration Release
           --runtime win-x64
           --self-contained false
-          --output publish
+          --output ../publish
           -p:PublishSingleFile=true
           -p:DebugType=None
           -p:DebugSymbols=false
