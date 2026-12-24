@@ -1,13 +1,13 @@
 ﻿using System.Windows;
+using InputCounter.Ui.Controls;
 using InputCounter.Ui.ViewModel;
-using MahApps.Metro.Controls;
 
 namespace InputCounter.Ui.View;
 
 /// <summary>
 /// Interaction logic for DataWindow.xaml
 /// </summary>
-public partial class DataWindow : MetroWindow
+public partial class DataWindow : TerminalWindow
 {
     /// <summary>
     /// Creates a new instance of the <see cref="DataWindow"/>

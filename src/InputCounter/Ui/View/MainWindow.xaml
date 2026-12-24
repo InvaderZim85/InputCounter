@@ -1,22 +1,22 @@
-﻿<mah:MetroWindow
+﻿<controls:TerminalWindow
     x:Class="InputCounter.Ui.View.MainWindow"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="clr-namespace:InputCounter.Ui.Controls"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-    xmlns:iconPacks="http://metro.mahapps.com/winfx/xaml/iconpacks"
-    xmlns:local="clr-namespace:InputCounter.Ui.View"
-    xmlns:mah="http://metro.mahapps.com/winfx/xaml/controls"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:viewModel="clr-namespace:InputCounter.Ui.ViewModel"
     Title="{Binding ViewProperties.WindowHeader}"
     Width="700"
     Height="450"
-    mah:DialogParticipation.Register="{Binding}"
-    BorderBrush="{DynamicResource MahApps.Brushes.Accent}"
-    BorderThickness="1"
+    MinWidth="680"
+    MinHeight="450"
+    Caption="Input Counter"
     Closing="MainWindow_OnClosing"
     Loaded="MainWindow_OnLoaded"
-    TitleCharacterCasing="Normal"
+    ResizeMode="CanMinimize"
+    SubCaption="{Binding ViewProperties.Version}"
+    Topmost="{Binding ViewProperties.AlwaysOnTop}"
     WindowStartupLocation="CenterScreen"
     mc:Ignorable="d">
     <Window.DataContext>
@@ -25,390 +25,394 @@
 
     <Grid>
         <Grid.RowDefinitions>
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="40" />
         </Grid.RowDefinitions>
 
-        <Border Grid.Row="0" Style="{StaticResource BorderStyle}">
-            <Grid>
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="Auto" />
-                </Grid.RowDefinitions>
+        <StackPanel Grid.Row="0" Margin="17,10,17,0">
+            <TextBlock Height="17" Margin="0,0,0,4">
+                <Run Foreground="{StaticResource Terminal.Brush.InkDim}" Text="C:\&gt;" /><Run Text=" inputcounter today" />
+            </TextBlock>
 
+            <!--  Today: Keyboard  -->
+            <Grid Height="26" Margin="0">
+                <StackPanel
+                    Margin="0,5,0,0"
+                    HorizontalAlignment="Left"
+                    Orientation="Horizontal">
+                    <TextBlock Style="{StaticResource Terminal.Text}" Text="Keyboard" />
+                    <TextBlock
+                        Margin="9,0,0,0"
+                        Style="{StaticResource Terminal.Text.Japanese}"
+                        Text="キーボード" />
+                </StackPanel>
+                <TextBox Style="{StaticResource Terminal.Value.Large}" Text="{Binding ViewProperties.TotalCountKeyboard, Mode=OneWay}" />
+            </Grid>
+            <ProgressBar
+                Margin="0,2"
+                Maximum="{Binding ViewProperties.ProgressMaxKeyboard, Mode=OneWay}"
+                Value="{Binding ViewProperties.ProgressCurrentKeyboard, Mode=OneWay}" />
+            <DockPanel Height="17" LastChildFill="False">
+                <TextBlock
+                    DockPanel.Dock="Left"
+                    FontWeight="SemiBold"
+                    Style="{StaticResource Terminal.Text}"
+                    Text="{Binding ViewProperties.TotalCountPercentageKeyboard}" />
+                <TextBox
+                    DockPanel.Dock="Right"
+                    Style="{StaticResource Terminal.Value.Dim}"
+                    Text="{Binding ViewProperties.PreviousCountKeyboard, Mode=OneWay}" />
+                <TextBlock
+                    Margin="0,0,7,0"
+                    DockPanel.Dock="Right"
+                    Style="{StaticResource Terminal.Text.Dim}"
+                    Text="Previous" />
+            </DockPanel>
+
+            <!--  Today: Mouse  -->
+            <Grid Height="26" Margin="0,4,0,0">
+                <StackPanel
+                    Margin="0,5,0,0"
+                    HorizontalAlignment="Left"
+                    Orientation="Horizontal">
+                    <TextBlock Style="{StaticResource Terminal.Text}" Text="Mouse" />
+                    <TextBlock
+                        Margin="9,0,0,0"
+                        Style="{StaticResource Terminal.Text.Japanese}"
+                        Text="マウス" />
+                    <TextBlock
+                        Margin="9,0,0,0"
+                        Style="{StaticResource Terminal.Text.Dim}"
+                        Text="{Binding ViewProperties.TodayMouseButtons}" />
+                </StackPanel>
+                <TextBox Style="{StaticResource Terminal.Value.Large}" Text="{Binding ViewProperties.TotalCountMouse, Mode=OneWay}" />
+            </Grid>
+            <ProgressBar
+                Margin="0,2"
+                Maximum="{Binding ViewProperties.ProgressMaxMouse, Mode=OneWay}"
+                Value="{Binding ViewProperties.ProgressCurrentMouse, Mode=OneWay}" />
+            <DockPanel Height="17" LastChildFill="False">
+                <TextBlock
+                    DockPanel.Dock="Left"
+                    FontWeight="SemiBold"
+                    Style="{StaticResource Terminal.Text}"
+                    Text="{Binding ViewProperties.TotalCountPercentageMouse}" />
+                <TextBox
+                    DockPanel.Dock="Right"
+                    Style="{StaticResource Terminal.Value.Dim}"
+                    Text="{Binding ViewProperties.PreviousCountMouse, Mode=OneWay}" />
+                <TextBlock
+                    Margin="0,0,7,0"
+                    DockPanel.Dock="Right"
+                    Style="{StaticResource Terminal.Text.Dim}"
+                    Text="Previous" />
+            </DockPanel>
+
+            <!--  Divider  -->
+            <Grid Height="8" Margin="0,8">
+                <Rectangle
+                    Height="1"
+                    Margin="203,0,0,0"
+                    VerticalAlignment="Bottom"
+                    Fill="{StaticResource Terminal.Brush.Ink}" />
+                <Polygon
+                    HorizontalAlignment="Left"
+                    Fill="{StaticResource Terminal.Brush.Hazard}"
+                    Points="0,0 210,0 202,8 0,8" />
+                <Rectangle
+                    Width="34"
+                    Height="3"
+                    HorizontalAlignment="Right"
+                    VerticalAlignment="Bottom"
+                    Fill="{StaticResource Terminal.Brush.Ink}" />
+            </Grid>
+
+            <TextBlock Height="17" Margin="0,0,0,5">
+                <Run Foreground="{StaticResource Terminal.Brush.InkDim}" Text="C:\&gt;" /><Run Text=" inputcounter stats" />
+            </TextBlock>
+
+            <Grid>
                 <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="1.3*" />
-                    <ColumnDefinition Width="2*" />
+                    <ColumnDefinition Width="296*" />
+                    <ColumnDefinition Width="28" />
+                    <ColumnDefinition Width="338*" />
                 </Grid.ColumnDefinitions>
 
-                <Label
-                    Grid.Row="0"
-                    Grid.Column="0"
-                    Grid.ColumnSpan="2"
-                    Content="Current data"
-                    Style="{StaticResource Headline}" />
+                <!--  Statistics: Keyboard  -->
+                <StackPanel Grid.Column="0">
+                    <HeaderedContentControl
+                        Content="{Binding ViewProperties.KeyboardStats.DayCount}"
+                        Header="Keyboard"
+                        Style="{StaticResource Terminal.SectionHeader}" />
+                    <TextBlock
+                        Height="17"
+                        Style="{StaticResource Terminal.Text.Dim}"
+                        Text="{Binding ViewProperties.KeyboardStats.DateRange}" />
+                    <DockPanel Height="17" LastChildFill="False">
+                        <TextBlock
+                            DockPanel.Dock="Left"
+                            Style="{StaticResource Terminal.Text}"
+                            Text="Total key strokes" />
+                        <TextBox
+                            DockPanel.Dock="Right"
+                            Style="{StaticResource Terminal.Value}"
+                            Text="{Binding ViewProperties.KeyboardStats.TotalCount, Mode=OneWay}" />
+                    </DockPanel>
+                    <DockPanel Height="17" LastChildFill="False">
+                        <TextBlock
+                            DockPanel.Dock="Left"
+                            Style="{StaticResource Terminal.Text}"
+                            Text="Max. key strokes" />
+                        <TextBox
+                            DockPanel.Dock="Right"
+                            Style="{StaticResource Terminal.Value.Dim}"
+                            Text="{Binding ViewProperties.KeyboardStats.MaxCountDay, Mode=OneWay}" />
+                        <TextBox
+                            Margin="-2,0,5,0"
+                            DockPanel.Dock="Right"
+                            Style="{StaticResource Terminal.Value}"
+                            Text="{Binding ViewProperties.KeyboardStats.MaxCount, Mode=OneWay}" />
+                    </DockPanel>
+                    <DockPanel Height="17" LastChildFill="False">
+                        <TextBlock
+                            DockPanel.Dock="Left"
+                            Style="{StaticResource Terminal.Text}"
+                            Text="Avg. key strokes" />
+                        <TextBox
+                            DockPanel.Dock="Right"
+                            Style="{StaticResource Terminal.Value}"
+                            Text="{Binding ViewProperties.KeyboardStats.AverageCount, Mode=OneWay}" />
+                    </DockPanel>
+                    <DockPanel Height="17" LastChildFill="False">
+                        <TextBlock
+                            DockPanel.Dock="Left"
+                            Style="{StaticResource Terminal.Text}"
+                            Text="Most used key" />
+                        <TextBox
+                            DockPanel.Dock="Right"
+                            Style="{StaticResource Terminal.Value}"
+                            Text="{Binding ViewProperties.KeyboardStats.MostUsedKey, Mode=OneWay}" />
+                    </DockPanel>
+                    <DockPanel Height="17" LastChildFill="False">
+                        <TextBlock
+                            DockPanel.Dock="Left"
+                            Style="{StaticResource Terminal.Text}"
+                            Text="Least used key" />
+                        <TextBox
+                            DockPanel.Dock="Right"
+                            Style="{StaticResource Terminal.Value}"
+                            Text="{Binding ViewProperties.KeyboardStats.LeastUsedKey, Mode=OneWay}" />
+                    </DockPanel>
+                </StackPanel>
 
-                <Separator
-                    Grid.Row="1"
-                    Grid.Column="0"
-                    Grid.ColumnSpan="2" />
-
-                <Border Grid.Row="2" Grid.Column="0">
+                <!--  Statistics: Mouse  -->
+                <StackPanel Grid.Column="2">
+                    <HeaderedContentControl
+                        Content="{Binding ViewProperties.MouseStats.DayCount}"
+                        Header="Mouse"
+                        Style="{StaticResource Terminal.SectionHeader}" />
+                    <TextBlock
+                        Height="17"
+                        Style="{StaticResource Terminal.Text.Dim}"
+                        Text="{Binding ViewProperties.MouseStats.DateRange}" />
                     <Grid>
                         <Grid.RowDefinitions>
-                            <RowDefinition Height="Auto" />
-                            <RowDefinition Height="Auto" />
-                            <RowDefinition Height="Auto" />
-                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="17" />
+                            <RowDefinition Height="17" />
+                            <RowDefinition Height="17" />
+                            <RowDefinition Height="17" />
+                            <RowDefinition Height="17" />
                         </Grid.RowDefinitions>
-
                         <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="Auto" />
-                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="19*" />
+                            <ColumnDefinition Width="27*" />
+                            <ColumnDefinition Width="27*" />
+                            <ColumnDefinition Width="27*" />
                         </Grid.ColumnDefinitions>
 
-                        <Label
+                        <TextBlock
                             Grid.Row="0"
                             Grid.Column="0"
-                            Grid.ColumnSpan="2"
-                            Content="Keyboard"
-                            Style="{StaticResource Headline}" />
+                            Style="{StaticResource Terminal.Text}"
+                            Text="Clicks" />
 
-                        <Label
-                            Grid.Row="1"
-                            Grid.Column="0"
-                            Content="Today:" />
-                        <TextBox
-                            Grid.Row="1"
-                            Grid.Column="1"
-                            IsReadOnly="True"
-                            Text="{Binding ViewProperties.TotalCountKeyboard}" />
-
-                        <Label
-                            Grid.Row="2"
-                            Grid.Column="0"
-                            Content="Previous:" />
-                        <TextBox
-                            Grid.Row="2"
-                            Grid.Column="1"
-                            IsReadOnly="True"
-                            Text="{Binding ViewProperties.PreviousCountKeyboard}" />
-
-                        <Label
-                            Grid.Row="3"
-                            Grid.Column="0"
-                            Content="Progress:" />
-                        <mah:MetroProgressBar
-                            Grid.Row="3"
-                            Grid.Column="1"
-                            Height="20"
-                            Margin="3"
-                            BorderThickness="1"
-                            Maximum="{Binding ViewProperties.ProgressMaxKeyboard}"
-                            Minimum="0"
-                            Value="{Binding ViewProperties.ProgressCurrentKeyboard}" />
-                        <Label
-                            Grid.Row="3"
-                            Grid.Column="1"
-                            HorizontalAlignment="Center"
-                            Content="{Binding ViewProperties.TotalCountPercentageKeyboard}" />
-                    </Grid>
-                </Border>
-
-                <Border Grid.Row="2" Grid.Column="1">
-                    <Grid>
-                        <Grid.RowDefinitions>
-                            <RowDefinition Height="Auto" />
-                            <RowDefinition Height="Auto" />
-                            <RowDefinition Height="Auto" />
-                            <RowDefinition Height="Auto" />
-                        </Grid.RowDefinitions>
-
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="Auto" />
-                            <ColumnDefinition Width="*" />
-                        </Grid.ColumnDefinitions>
-
-                        <Label
+                        <TextBlock
                             Grid.Row="0"
-                            Grid.Column="0"
-                            Grid.ColumnSpan="2"
-                            Content="Mouse"
-                            Style="{StaticResource Headline}" />
+                            Grid.Column="1"
+                            HorizontalAlignment="Right"
+                            Style="{StaticResource Terminal.Text}"
+                            Text="Combined" />
 
-                        <Label
+                        <TextBlock
+                            Grid.Row="0"
+                            Grid.Column="2"
+                            HorizontalAlignment="Right"
+                            Style="{StaticResource Terminal.Text}"
+                            Text="Left" />
+
+                        <TextBlock
+                            Grid.Row="0"
+                            Grid.Column="3"
+                            HorizontalAlignment="Right"
+                            Style="{StaticResource Terminal.Text}"
+                            Text="Right" />
+
+                        <TextBlock
                             Grid.Row="1"
                             Grid.Column="0"
-                            Content="Today:" />
+                            Style="{StaticResource Terminal.Text}"
+                            Text="Total" />
+
                         <TextBox
                             Grid.Row="1"
                             Grid.Column="1"
-                            IsReadOnly="True"
-                            Text="{Binding ViewProperties.TotalCountMouse}" />
+                            Style="{StaticResource Terminal.Value}"
+                            Text="{Binding ViewProperties.MouseStats.TotalCount, Mode=OneWay}" />
 
-                        <Label
+                        <TextBox
+                            Grid.Row="1"
+                            Grid.Column="2"
+                            Style="{StaticResource Terminal.Value}"
+                            Text="{Binding ViewProperties.MouseStats.LeftCount, Mode=OneWay}" />
+
+                        <TextBox
+                            Grid.Row="1"
+                            Grid.Column="3"
+                            Style="{StaticResource Terminal.Value}"
+                            Text="{Binding ViewProperties.MouseStats.RightCount, Mode=OneWay}" />
+
+                        <TextBlock
                             Grid.Row="2"
                             Grid.Column="0"
-                            Content="Previous:" />
+                            Style="{StaticResource Terminal.Text}"
+                            Text="Max." />
+
                         <TextBox
                             Grid.Row="2"
                             Grid.Column="1"
-                            IsReadOnly="True"
-                            Text="{Binding ViewProperties.PreviousCountMouse}" />
+                            Style="{StaticResource Terminal.Value}"
+                            Text="{Binding ViewProperties.MouseStats.MaxCount, Mode=OneWay}" />
 
-                        <Label
+                        <TextBox
+                            Grid.Row="2"
+                            Grid.Column="2"
+                            Style="{StaticResource Terminal.Value}"
+                            Text="{Binding ViewProperties.MouseStats.MaxCountLeft, Mode=OneWay}" />
+
+                        <TextBox
+                            Grid.Row="2"
+                            Grid.Column="3"
+                            Style="{StaticResource Terminal.Value}"
+                            Text="{Binding ViewProperties.MouseStats.MaxCountRight, Mode=OneWay}" />
+
+                        <TextBox
                             Grid.Row="3"
+                            Grid.Column="1"
+                            Style="{StaticResource Terminal.Value.Dim}"
+                            Text="{Binding ViewProperties.MouseStats.MaxCountDay, Mode=OneWay}" />
+
+                        <TextBox
+                            Grid.Row="3"
+                            Grid.Column="2"
+                            Style="{StaticResource Terminal.Value.Dim}"
+                            Text="{Binding ViewProperties.MouseStats.MaxCountLeftDay, Mode=OneWay}" />
+
+                        <TextBox
+                            Grid.Row="3"
+                            Grid.Column="3"
+                            Style="{StaticResource Terminal.Value.Dim}"
+                            Text="{Binding ViewProperties.MouseStats.MaxCountRightDay, Mode=OneWay}" />
+
+                        <TextBlock
+                            Grid.Row="4"
                             Grid.Column="0"
-                            Content="Progress:" />
-                        <mah:MetroProgressBar
-                            Grid.Row="3"
+                            Style="{StaticResource Terminal.Text}"
+                            Text="Avg." />
+
+                        <TextBox
+                            Grid.Row="4"
                             Grid.Column="1"
-                            Height="20"
-                            Margin="3"
-                            Maximum="{Binding ViewProperties.ProgressMaxMouse}"
-                            Minimum="0"
-                            Value="{Binding ViewProperties.ProgressCurrentMouse}" />
-                        <Label
-                            Grid.Row="3"
-                            Grid.Column="1"
-                            HorizontalAlignment="Center"
-                            Content="{Binding ViewProperties.TotalCountPercentageMouse}" />
+                            Style="{StaticResource Terminal.Value}"
+                            Text="{Binding ViewProperties.MouseStats.AverageCount, Mode=OneWay}" />
+
+                        <TextBox
+                            Grid.Row="4"
+                            Grid.Column="2"
+                            Style="{StaticResource Terminal.Value}"
+                            Text="{Binding ViewProperties.MouseStats.AverageCountLeft, Mode=OneWay}" />
+
+                        <TextBox
+                            Grid.Row="4"
+                            Grid.Column="3"
+                            Style="{StaticResource Terminal.Value}"
+                            Text="{Binding ViewProperties.MouseStats.AverageCountRight, Mode=OneWay}" />
                     </Grid>
-                </Border>
+                </StackPanel>
             </Grid>
-        </Border>
 
-        <Border Grid.Row="1" Style="{StaticResource BorderStyle}">
-            <Grid>
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="Auto" />
-                </Grid.RowDefinitions>
+            <!--  Status and command line  -->
+            <StackPanel
+                Height="17"
+                Margin="0,6,0,0"
+                Orientation="Horizontal">
+                <Grid Margin="0,0,7,0" VerticalAlignment="Center">
+                    <Grid.Style>
+                        <Style TargetType="{x:Type Grid}">
+                            <Setter Property="Visibility" Value="Collapsed" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding ViewProperties.IsStatusWarning}" Value="True">
+                                    <Setter Property="Visibility" Value="Visible" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Grid.Style>
+                    <Path Data="M 7,0 L 14,12 L 0,12 Z" Fill="{StaticResource Terminal.Brush.Ink}" />
+                    <Path
+                        Data="M 7,4 V 8 M 7,9.5 V 11"
+                        Stroke="{StaticResource Terminal.Brush.Background}"
+                        StrokeThickness="1.5" />
+                </Grid>
+                <TextBlock Style="{StaticResource Terminal.Text.Dim}" Text="{Binding ViewProperties.StatusText}" />
+            </StackPanel>
 
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="1.3*" />
-                    <ColumnDefinition Width="2*" />
-                </Grid.ColumnDefinitions>
-
-                <Label
-                    Grid.Row="0"
-                    Grid.Column="0"
-                    Grid.ColumnSpan="2"
-                    Content="{Binding ViewProperties.StatsHeader}"
-                    Style="{StaticResource Headline}" />
-
-                <Separator
-                    Grid.Row="1"
-                    Grid.Column="0"
-                    Grid.ColumnSpan="2" />
-
-                <Border Grid.Row="2" Grid.Column="0">
-                    <Grid>
-                        <Grid.RowDefinitions>
-                            <RowDefinition Height="Auto" />
-                            <RowDefinition Height="Auto" />
-                            <RowDefinition Height="Auto" />
-                            <RowDefinition Height="Auto" />
-                            <RowDefinition Height="Auto" />
-                            <RowDefinition Height="Auto" />
-                        </Grid.RowDefinitions>
-
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="Auto" />
-                            <ColumnDefinition Width="*" />
-                        </Grid.ColumnDefinitions>
-
-                        <Label
-                            Grid.Row="0"
-                            Grid.Column="0"
-                            Grid.ColumnSpan="2"
-                            Content="{Binding ViewProperties.StatsHeaderKeyboard}"
-                            Style="{StaticResource Headline}" />
-
-                        <Label
-                            Grid.Row="1"
-                            Grid.Column="0"
-                            Content="Total key strokes:" />
-                        <TextBox
-                            Grid.Row="1"
-                            Grid.Column="1"
-                            IsReadOnly="True"
-                            Text="{Binding ViewProperties.KeyboardStats.TotalCount}" />
-
-                        <Label
-                            Grid.Row="2"
-                            Grid.Column="0"
-                            Content="Max. key strokes:" />
-                        <TextBox
-                            Grid.Row="2"
-                            Grid.Column="1"
-                            IsReadOnly="True"
-                            Text="{Binding ViewProperties.KeyboardStats.MaxCount}" />
-
-                        <Label
-                            Grid.Row="3"
-                            Grid.Column="0"
-                            Content="Avg. key strokes:" />
-                        <TextBox
-                            Grid.Row="3"
-                            Grid.Column="1"
-                            IsReadOnly="True"
-                            Text="{Binding ViewProperties.KeyboardStats.AverageCount}" />
-
-                        <Label
-                            Grid.Row="4"
-                            Grid.Column="0"
-                            Content="Most used key:" />
-                        <TextBox
-                            Grid.Row="4"
-                            Grid.Column="1"
-                            IsReadOnly="True"
-                            Text="{Binding ViewProperties.KeyboardStats.MostUsedKey}" />
-
-                        <Label
-                            Grid.Row="5"
-                            Grid.Column="0"
-                            Content="Least used key:" />
-                        <TextBox
-                            Grid.Row="5"
-                            Grid.Column="1"
-                            IsReadOnly="True"
-                            Text="{Binding ViewProperties.KeyboardStats.LeastUsedKey}" />
-
-                    </Grid>
-                </Border>
-
-                <Border Grid.Row="2" Grid.Column="1">
-                    <Grid>
-                        <Grid.RowDefinitions>
-                            <RowDefinition Height="Auto" />
-                            <RowDefinition Height="32" />
-                            <RowDefinition Height="Auto" />
-                            <RowDefinition Height="Auto" />
-                            <RowDefinition Height="Auto" />
-                            <RowDefinition Height="*" />
-                        </Grid.RowDefinitions>
-
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="Auto" />
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="*" />
-                        </Grid.ColumnDefinitions>
-
-                        <Label
-                            Grid.Row="0"
-                            Grid.Column="0"
-                            Grid.ColumnSpan="4"
-                            Content="{Binding ViewProperties.StatsHeaderMouse}"
-                            Style="{StaticResource Headline}" />
-
-                        <Label
-                            Grid.Row="1"
-                            Grid.Column="0"
-                            Content="Key"
-                            Style="{StaticResource HeadlineSemi}" />
-                        <Label
-                            Grid.Row="1"
-                            Grid.Column="1"
-                            Content="Combined"
-                            Style="{StaticResource HeadlineSemi}" />
-                        <Label
-                            Grid.Row="1"
-                            Grid.Column="2"
-                            Content="Left"
-                            Style="{StaticResource HeadlineSemi}" />
-                        <Label
-                            Grid.Row="1"
-                            Grid.Column="3"
-                            Content="Right"
-                            Style="{StaticResource HeadlineSemi}" />
-
-                        <Label
-                            Grid.Row="2"
-                            Grid.Column="0"
-                            Content="Total clicks:" />
-                        <TextBox
-                            Grid.Row="2"
-                            Grid.Column="1"
-                            IsReadOnly="True"
-                            Text="{Binding ViewProperties.MouseStats.TotalCount}" />
-                        <TextBox
-                            Grid.Row="2"
-                            Grid.Column="2"
-                            IsReadOnly="True"
-                            Text="{Binding ViewProperties.MouseStats.LeftCount}" />
-                        <TextBox
-                            Grid.Row="2"
-                            Grid.Column="3"
-                            IsReadOnly="True"
-                            Text="{Binding ViewProperties.MouseStats.RightCount}" />
-
-                        <Label
-                            Grid.Row="3"
-                            Grid.Column="0"
-                            Content="Max. clicks:" />
-                        <TextBox
-                            Grid.Row="3"
-                            Grid.Column="1"
-                            IsReadOnly="True"
-                            Text="{Binding ViewProperties.MouseStats.MaxCount}" />
-                        <TextBox
-                            Grid.Row="3"
-                            Grid.Column="2"
-                            IsReadOnly="True"
-                            Text="{Binding ViewProperties.MouseStats.MaxCountLeft}" />
-                        <TextBox
-                            Grid.Row="3"
-                            Grid.Column="3"
-                            IsReadOnly="True"
-                            Text="{Binding ViewProperties.MouseStats.MaxCountRight}" />
-
-                        <Label
-                            Grid.Row="4"
-                            Grid.Column="0"
-                            Content="Avg. clicks:" />
-                        <TextBox
-                            Grid.Row="4"
-                            Grid.Column="1"
-                            IsReadOnly="True"
-                            Text="{Binding ViewProperties.MouseStats.AverageCount}" />
-                        <TextBox
-                            Grid.Row="4"
-                            Grid.Column="2"
-                            IsReadOnly="True"
-                            Text="{Binding ViewProperties.MouseStats.AverageCountLeft}" />
-                        <TextBox
-                            Grid.Row="4"
-                            Grid.Column="3"
-                            IsReadOnly="True"
-                            Text="{Binding ViewProperties.MouseStats.AverageCountRight}" />
-                    </Grid>
-                </Border>
-            </Grid>
-        </Border>
-
-        <CheckBox
-            Grid.Row="2"
-            Margin="3"
-            Content="Always on top"
-            IsChecked="{Binding ViewProperties.AlwaysOnTop}" />
-
-        <StackPanel
-            Grid.Row="2"
-            FlowDirection="RightToLeft"
-            Orientation="Horizontal">
-            <Button
-                Width="50"
-                Click="ButtonClose_Click"
-                Content="Close" />
-            <Button
-                Width="50"
-                Command="{Binding ShowDataCommand}"
-                Content="Data" />
+            <DockPanel Height="17">
+                <TextBlock
+                    Margin="0,0,5,0"
+                    DockPanel.Dock="Left"
+                    Style="{StaticResource Terminal.Text.Dim}"
+                    Text="C:\&gt;" />
+                <TextBox
+                    AutomationProperties.Name="Command"
+                    Style="{StaticResource Terminal.CommandLine}"
+                    Text="{Binding ViewProperties.CommandText, UpdateSourceTrigger=PropertyChanged}">
+                    <TextBox.InputBindings>
+                        <KeyBinding Key="Enter" Command="{Binding ExecuteInputCommand}" />
+                    </TextBox.InputBindings>
+                </TextBox>
+            </DockPanel>
         </StackPanel>
+
+        <!--  Footer  -->
+        <Border
+            Grid.Row="1"
+            BorderBrush="{StaticResource Terminal.Brush.Ink}"
+            BorderThickness="0,1,0,0">
+            <DockPanel Margin="17,0" LastChildFill="False">
+                <CheckBox
+                    VerticalAlignment="Center"
+                    Content="Always on top"
+                    DockPanel.Dock="Left"
+                    IsChecked="{Binding ViewProperties.AlwaysOnTop}" />
+                <Button
+                    Click="ButtonClose_Click"
+                    Content="Close"
+                    DockPanel.Dock="Right" />
+                <Button
+                    Margin="0,0,7,0"
+                    Command="{Binding ShowDataCommand}"
+                    Content="Data"
+                    DockPanel.Dock="Right" />
+            </DockPanel>
+        </Border>
     </Grid>
-</mah:MetroWindow>
+</controls:TerminalWindow>

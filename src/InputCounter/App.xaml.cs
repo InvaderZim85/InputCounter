@@ -1,6 +1,11 @@
-﻿using System.Windows;
-using InputCounter.Common;
+﻿using InputCounter.Common;
+using InputCounter.Data;
 using InputCounter.Ui.View;
+
+using Serilog;
+
+using System;
+using System.Windows;
 
 namespace InputCounter;
 
@@ -19,16 +24,33 @@ public partial class App : Application
     /// </summary>
     /// <param name="sender">The <see cref="App"/></param>
     /// <param name="e">The event arguments</param>
-    private void App_OnStartup(object sender, StartupEventArgs e)
+    private async void App_OnStartup(object sender, StartupEventArgs e)
     {
         Helper.InitLogger();
 
-        _mainWindow = new MainWindow();
+        try
+        {
+            await DatabaseInitializer.InitializeAsync();
 
-        Helper.SetWindowPosition(_mainWindow);
+            _mainWindow = new MainWindow();
 
-        _mainWindow.Show();
+            Helper.SetWindowPosition(_mainWindow);
+
+            _mainWindow.Show();
+        }
+        catch (Exception ex)
+        {
+            Log.Fatal(ex, "The application could not be started.");
+            MessageBox.Show(
+                $"The application could not be started: {ex.Message}",
+                "Startup error",
+                MessageBoxButton.OK,
+                MessageBoxImage.Error);
+
+            Shutdown(-1);
+        }
     }
+
 
     /// <summary>
     /// Occurs when the window will be closed
@@ -37,7 +59,15 @@ public partial class App : Application
     /// <param name="e">The event arguments</param>
     private void App_OnExit(object sender, ExitEventArgs e)
     {
-        if (_mainWindow != null)
-            Helper.SaveWindowPosition(_mainWindow);
+        try
+        {
+            if (_mainWindow != null)
+                Helper.SaveWindowPosition(_mainWindow);
+        }
+        finally
+        {
+            Log.CloseAndFlush();
+        }
+        
     }
 }

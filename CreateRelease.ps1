@@ -1,156 +1,122 @@
-# Checks if the specified file path is valid
-function IsFileValid($filePath) {
-    # Check if the value is empty or not
-    if ([string]::IsNullOrEmpty($filePath)) {
-        return $false;
-    }
+$ErrorActionPreference = "Stop"
 
-    # Get the complete path and check if the file exists
-    $tmpPath = $filePath
-    try {
-        $tmpPath = Resolve-Path -Path $filePath
-    }
-    catch {
+function Test-FileExists {
+    param(
+        [Parameter(Mandatory)]
+        [string] $FilePath
+    )
+
+    if ([string]::IsNullOrWhiteSpace($FilePath)) {
         return $false
     }
 
-    if ([System.IO.File]::Exists($tmpPath)) {
-        return $true
-    }
-
-    return $false
+    return Test-Path -Path $FilePath -PathType Leaf
 }
 
-# Gets the current version number
-function GetVersionNumber($filePath) {
-    $fileValid = IsFileValid $filePath
+function Get-VersionNumber {
+    param(
+        [Parameter(Mandatory)]
+        [string] $FilePath
+    )
 
-    if (-not $fileValid) {
-        Write-Host "Can't determine current version number."
-        return "1.0.0.0"
+    if (-not (Test-FileExists $FilePath)) {
+        Write-Warning "Can't determine current version number. Fallback to 1.0.0.0"
+        return [Version]"1.0.0.0"
     }
 
-    $doc = [XML](Get-Content -Path $filePath)
-
-    # Get the specified element
+    [xml]$doc = Get-Content -Path $FilePath
     $element = $doc.SelectSingleNode("//AssemblyVersion")
 
-    if ($element -eq $null) {
-        Write-Host "Can't determine current version number. Fallback to 1.0.0.0"
-        return "1.0.0.0"
+    if ($null -eq $element -or [string]::IsNullOrWhiteSpace($element.InnerText)) {
+        Write-Warning "Can't determine current version number. Fallback to 1.0.0.0"
+        return [Version]"1.0.0.0"
     }
 
-    # Return the version number
-    return $element.InnerText
+    return [Version]$element.InnerText
 }
 
-# Generates a new version number
-function GenerateVersionNumber($oldVersion) {
-    $tmpVersion = [Version]::new()
+function New-VersionNumber {
+    param(
+        [Version] $OldVersion
+    )
 
-    if (-not [string]::IsNullOrEmpty($oldVersion)) {
-        try {
-            $tmpVersion = [Version]::new($oldVersion)
-        }
-        catch {
-            Write-Host "Can't determine old version. Fallback to new version"
-        }
+    if ($null -eq $OldVersion) {
+        $OldVersion = [Version]"1.0.0.0"
     }
 
-    $year = Get-Date -Format "yy"
-    $dayOfYear = (Get-Date).DayOfYear
+    $year = [int](Get-Date -Format "yy")
+    $dayOfYear = [int](Get-Date).DayOfYear
     $build = 0
-    $minutesSinceMidnight = [System.Math]::Round((Get-Date).ToUniversalTime().TimeOfDay.TotalMinutes)
+    $minutesSinceMidnight = [int][System.Math]::Round((Get-Date).ToUniversalTime().TimeOfDay.TotalMinutes)
 
-    Write-Host "Compare old and nwe version"
-    if ($year -eq $tmpVersion.Major -and $dayOfYear -eq $tmpVersion.Minor) {
-        # Add on to the build number if the major and minor versions are equal
-        $build = $tmpVersion.Build + 1
+    Write-Host "Compare old and new version"
+
+    if ($year -eq $OldVersion.Major -and $dayOfYear -eq $OldVersion.Minor) {
+        $build = $OldVersion.Build + 1
     }
 
-    $newVersion = [Version]::new($year, $dayOfYear, $build, $minutesSinceMidnight)
-
-    return $newVersion
-}
-
-# Changes the value of a specified XML node
-function ChangeXmlNode($filePath, $nodeName, $newValue) {
-    $fileValid = IsFileValid $filePath
-
-    if (-not $fileValid) {
-        Write-Host "ERROR > Can't load file '$filePath'"
-        return
-    }
-
-    $doc = [XML](Get-Content -Path $filePath)
-
-    # Get the specified element
-    $element = $doc.SelectSingleNode($nodeName)
-
-    Write-Host "Node: $nodeName - Old value: $($element.InnerText); New value: $newValue"
-
-    # Change the element
-    $element.InnerText = $newValue
-
-    # Save the changes
-    $doc.Save($filePath)
-}
-
-# Changes the version of the project file
-function ChangeProjectFile($filePath, $newVersion) {
-    # Assembly version
-    ChangeXmlNode $filePath "//AssemblyVersion" $newVersion
-
-    # File Version
-    ChangeXmlNode $filePath "//FileVersion" $newVersion
+    return [Version]::new($year, $dayOfYear, $build, $minutesSinceMidnight)
 }
 
 # ===========================
 # Main entry point
 # ===========================
+
 $projectFile = "src\InputCounter\InputCounter.csproj"
-Write-Host "Start version update. Files:"
+$dotnet = "C:\Program Files\dotnet\dotnet.exe"
+
+$publishOutput = Join-Path $PSScriptRoot "artifacts\publish\InputCounter"
+
+Write-Host "Start release build."
 Write-Host " - Project file: $projectFile"
+Write-Host " - Publish output: $publishOutput"
 
 try {
-    # Check if the file is valid
-    $validProjectFile = IsFileValid $projectFile
-
-    if (-not $validProjectFile) {
-        Write-Host "The project file is not valid."
-        return 1
+    if (-not (Test-FileExists $projectFile)) {
+        throw "The project file is not valid: $projectFile"
     }
 
-    # ===========================
-    # Change version number
-    # Set the complete path
-    $projectFile = Resolve-Path -Path $projectFile
+    if (-not (Test-FileExists $dotnet)) {
+        throw "dotnet executable was not found: $dotnet"
+    }
 
-    # Get the old and new version number
-    $oldVersion = GetVersionNumber $projectFile
-    $newVersion = GenerateVersionNumber $oldVersion
+    $resolvedProjectFile = (Resolve-Path -Path $projectFile).Path
 
-    Write-Host "Change version from $oldVersion to $newVersion"
+    $oldVersion = Get-VersionNumber $resolvedProjectFile
+    $newVersion = New-VersionNumber $oldVersion
 
-    # Update the files
-    Write-Host "Update project file"
-    ChangeProjectFile $projectFile $newVersion
+    Write-Host "Use version $newVersion"
 
-    # ===========================
-    # Create the release
-    $dotnet = "C:\Program Files\dotnet\dotnet.exe"
-    $output = Resolve-Path -Path "src\InputCounter\bin\"
+    if (Test-Path $publishOutput) {
+        Write-Host "Clear output directory $publishOutput"
+        Remove-Item -Path (Join-Path $publishOutput "*") -Recurse -Force -ErrorAction SilentlyContinue
+    }
+    else {
+        New-Item -Path $publishOutput -ItemType Directory -Force | Out-Null
+    }
 
-    # Clear the previous builds
-    Write-Host "Clear output directory $output"
-    Remove-Item "$output\*" -Recurse -Confirm:$false
+    & $dotnet publish $resolvedProjectFile `
+        --configuration Release `
+        --framework net11.0-windows `
+        --runtime win-x64 `
+        --self-contained false `
+        -p:PublishDir="$publishOutput" `
+        -p:AssemblyVersion="$newVersion" `
+        -p:FileVersion="$newVersion" `
+        -p:Version="$newVersion" `
+        -p:PublishSingleFile=true `
+        -p:IncludeNativeLibrariesForSelfExtract=true `
+        -p:DebugType=none `
+        -p:DebugSymbols=false
 
-    # Create the release
-    & $dotnet publish "src/InputCounter.sln" -p:PublishProfile=src/InputCounter/Properties/PublishProfiles/FolderProfile
+    if ($LASTEXITCODE -ne 0) {
+        throw "dotnet publish failed with exit code $LASTEXITCODE"
+    }
 
-    return 0
+    Write-Host "Release build completed successfully."
+    exit 0
 }
 catch {
-    Write-Host "An error has occurred during the process. Error: $_"
-    return 1
+    Write-Error "An error has occurred during the process. Error: $_"
+    exit 1
 }

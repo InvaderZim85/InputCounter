@@ -5,61 +5,41 @@ namespace InputCounter.Model.Stats;
 /// <summary>
 /// Represents the common statistics
 /// </summary>
-internal class CommonStats : ObservableObject
+public partial class CommonStats : ObservableObject
 {
-    /// <summary>
-    /// Backing field for <see cref="TotalCount"/>
-    /// </summary>
-    private string _totalCount = "/";
-
     /// <summary>
     /// Gets or sets the total count
     /// </summary>
-    public string TotalCount
-    {
-        get => _totalCount;
-        set => SetProperty(ref _totalCount, value);
-    }
-
-    /// <summary>
-    /// Backing field for <see cref="MaxCount"/>
-    /// </summary>
-    private string _maxCount = "/";
+    [ObservableProperty]
+    public partial string TotalCount { get; set; } = "/";
 
     /// <summary>
     /// Gets or sets the max. count
     /// </summary>
-    public string MaxCount
-    {
-        get => _maxCount;
-        set => SetProperty(ref _maxCount, value);
-    }
+    [ObservableProperty]
+    public partial string MaxCount { get; set; } = "/";
 
     /// <summary>
-    /// Backing field for <see cref="AverageCount"/>
+    /// Gets or sets the day of the max. count
     /// </summary>
-    private string _averageCount = "/";
+    [ObservableProperty]
+    public partial string MaxCountDay { get; set; } = string.Empty;
 
     /// <summary>
     /// Gets or sets the average count
     /// </summary>
-    public string AverageCount
-    {
-        get => _averageCount;
-        set => SetProperty(ref _averageCount, value);
-    }
-
-    /// <summary>
-    /// Backing field for <see cref="DateRange"/>
-    /// </summary>
-    private string _dateRange = string.Empty;
+    [ObservableProperty]
+    public partial string AverageCount { get; set; } = "/";
 
     /// <summary>
     /// Gets or sets the date range
     /// </summary>
-    public string DateRange
-    {
-        get => _dateRange;
-        set => SetProperty(ref _dateRange, value);
-    }
+    [ObservableProperty]
+    public partial string DateRange { get; set; } = string.Empty;
+
+    /// <summary>
+    /// Gets or sets the number of days of the date range
+    /// </summary>
+    [ObservableProperty]
+    public partial string DayCount { get; set; } = string.Empty;
 }

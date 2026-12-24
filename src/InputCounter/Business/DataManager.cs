@@ -1,17 +1,22 @@
-﻿using System;
-using System.Collections.Concurrent;
-using System.Collections.Generic;
-using System.Threading;
-using System.Threading.Tasks;
-using System.Windows;
-using System.Windows.Input;
-using InputCounter.Common.Enums;
+﻿using InputCounter.Common.Enums;
+using InputCounter.Common.Hook;
 using InputCounter.Data;
 using InputCounter.Hooks;
 using InputCounter.Model;
 using InputCounter.Model.Stats;
-using Microsoft.EntityFrameworkCore;
+
 using Serilog;
+
+using System;
+using System.Collections.Concurrent;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+using System.Timers;
+using System.Windows;
+using System.Windows.Input;
+
 using Timer = System.Timers.Timer;
 
 namespace InputCounter.Business;
@@ -19,7 +24,7 @@ namespace InputCounter.Business;
 /// <summary>
 /// Provides the functions for the interaction with the data
 /// </summary>
-internal sealed class DataManager
+internal sealed class DataManager : IDisposable
 {
     #region Events
 
@@ -53,12 +58,27 @@ internal sealed class DataManager
     private GlobalMouseHook? _mouseHook;
 
     #endregion
+    
+    /// <summary>
+    /// Creates database contexts.
+    /// </summary>
+    private readonly IAppDbContextFactory _dbContextFactory;
 
     /// <summary>
     /// The stats timer
     /// </summary>
     private readonly Timer _statsTimer = new(TimeSpan.FromMinutes(1));
 
+    /// <summary>
+    /// The delay between queue checks.
+    /// </summary>
+    private static readonly TimeSpan QueuePollingInterval = TimeSpan.FromMilliseconds(50);
+
+    /// <summary>
+    /// The maximum number of queued entries processed in a single batch.
+    /// </summary>
+    private const int MaxQueueBatchSize = 500;
+    
     /// <summary>
     /// Contains the keyboard key queue
     /// </summary>
@@ -70,14 +90,34 @@ internal sealed class DataManager
     private readonly ConcurrentQueue<MouseActionType> _mouseQueue = new();
 
     /// <summary>
-    /// Contains the list with the threads
+    /// Used to cancel the queue consumer.
     /// </summary>
-    private readonly List<Thread> _threads = [];
+    private CancellationTokenSource? _consumerCancellationTokenSource;
+
+    /// <summary>
+    /// The keyboard queue consumer task.
+    /// </summary>
+    private Task? _keyboardConsumerTask;
+
+    /// <summary>
+    /// The mouse queue consumer task.
+    /// </summary>
+    private Task? _mouseConsumerTask;
 
     /// <summary>
     /// Contains the value which indicates if the "stop" was requested
     /// </summary>
     private bool _stopRequested;
+
+    /// <summary>
+    /// Contains the value which indicates whether the manager was started.
+    /// </summary>
+    private bool _started;
+
+    /// <summary>
+    /// Contains the value which indicates whether the manager was disposed.
+    /// </summary>
+    private bool _disposed;
 
     /// <summary>
     /// The start date for the keyboard (needed for the day switch)
@@ -107,14 +147,49 @@ internal sealed class DataManager
     /// <summary>
     /// Creates a new instance of the <see cref="DataManager"/>
     /// </summary>
-    public DataManager()
+    public DataManager(IAppDbContextFactory? dbContextFactor = null)
     {
-        // Create the database and upgrade it (if needed)
-        var context = new AppDbContext();
-        context.Database.Migrate();
-
+        _dbContextFactory = dbContextFactor ?? new AppDbContextFactory();
+        
+        _statsTimer.Elapsed += StatsTimerOnElapsed;
+        
         _startDateKeyboard = DateTime.Now;
         _startDateMouse = DateTime.Now;
+    }
+
+    /// <summary>
+    /// Handles the statistics timer elapsed event and refreshes the current statistics.
+    /// </summary>
+    /// <param name="sender">The object that raised the elapsed event.</param>
+    /// <param name="e">The elapsed event data.</param>
+    private void StatsTimerOnElapsed(object? sender, ElapsedEventArgs e)
+    {
+        _ = RefreshStatisticsAsync();
+    }
+
+    /// <summary>
+    /// Refreshes the current statistics.
+    /// </summary>
+    /// <returns>The awaitable task.</returns>
+    private async Task RefreshStatisticsAsync()
+    {
+        try
+        {
+            // Disable the timer
+            _statsTimer.Enabled = false;
+
+            // Update the statistics
+            await LoadStatisticsAsync();
+        }
+        catch (Exception ex)
+        {
+            Log.Error(ex, "Error while loading statistics.");
+        }
+        finally
+        {
+            if (!_stopRequested && !_disposed)
+                _statsTimer.Enabled = true;
+        }
     }
 
     #region General
@@ -125,7 +200,7 @@ internal sealed class DataManager
     /// <returns>The awaitable task</returns>
     public static async Task PrepareDatabaseAsync()
     {
-        await using var context = new AppDbContext();
+        await using var context = new AppDbContext(false);
         await context.PrepareKeyCountTableAsync();
         await context.PrepareMouseCountTableAsync();
     }
@@ -139,57 +214,39 @@ internal sealed class DataManager
     /// </summary>
     public void Start()
     {
+        ObjectDisposedException.ThrowIf(_disposed, this);
+
+        if (_started)
+            return;
+        
         try
         {
-            // Step 1: Add the consumer
-            _threads.Add(new Thread(ConsumeKeyboardQueue));
-            _threads.Add(new Thread(ConsumeMouseQueue));
+            // Step 0: Preparation
+            _stopRequested = false;
+            _consumerCancellationTokenSource = new CancellationTokenSource();
+            var cancellationToken = _consumerCancellationTokenSource.Token;
+            
+            // Step 1: Start the consumers
+            _keyboardConsumerTask = Task.Run(() => ConsumeKeyboardQueueAsync(cancellationToken), cancellationToken);
+            _mouseConsumerTask = Task.Run(() => ConsumeMouseQueueAsync(cancellationToken), cancellationToken);
+            
 
             // Step 2: Add the hooks
             _keyboardHook = new GlobalKeyboardHook();
             _mouseHook = new GlobalMouseHook();
 
             // Step 2.1: Add the methods of the hooks
-            _keyboardHook.KeyPressed += (_, e) =>
-            {
-                AddKey(e.Key);
-                KeyboardClicked?.Invoke(this, e);
-            };
+            _keyboardHook.KeyPressed += OnKeyboardHookOnKeyPressed;
+            _mouseHook.MouseEvent += OnMouseHookOnMouseEvent;
 
-            _mouseHook.MouseEvent += (_, e) =>
-            {
-                if (e.Action is not (MouseActionType.LeftButtonDown or MouseActionType.RightButtonUp))
-                    return;
-
-                AddMouseAction(e.Action);
-                MouseClicked?.Invoke(this, EventArgs.Empty);
-            };
-
-            // Step 3: Add the stats timer
-            _statsTimer.Elapsed += async (_, _) =>
-            {
-                // Disable the timer
-                _statsTimer.Enabled = false;
-
-                // Update the statistics
-                await LoadStatisticsAsync();
-
-                // Enable the timer
-                _statsTimer.Enabled = true;
-            };
-
-            // Step 4: Start the consumer
-            foreach (var thread in _threads)
-            {
-                thread.Start();
-            }
-
-            // Step 5: Start the hooks
+            // Step 3: Start the hooks
             _keyboardHook.Start();
             _mouseHook.Start();
 
-            // Step 6: Start the stats timer
+            // Step 4: Start the stats timer
             _statsTimer.Start();
+
+            _started = true;
         }
         catch (Exception ex)
         {
@@ -201,29 +258,154 @@ internal sealed class DataManager
     }
 
     /// <summary>
-    /// Stops the queue consumer and the hooks
+    /// Handles mouse hook events by recording left and right button press actions and notifying subscribers when a mouse click is detected.
+    /// </summary>
+    /// <param name="_">The source of the event.</param>
+    /// <param name="e">The mouse event data containing the detected mouse action.</param>
+    private void OnMouseHookOnMouseEvent(object? _, CustomMouseEventArgs e)
+    {
+        if (e.Action is not (MouseActionType.LeftButtonDown or MouseActionType.RightButtonDown)) 
+            return;
+
+        AddMouseAction(e.Action);
+        MouseClicked?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>
+    /// Handles a key press event from the global keyboard hook, records the pressed key, and raises the keyboard click notification.
+    /// </summary>
+    /// <param name="_">The event sender, which is not used.</param>
+    /// <param name="e">The event data containing the pressed key.</param>
+    private void OnKeyboardHookOnKeyPressed(object? _, KeyPressedArgs e)
+    {
+        AddKey(e.Key);
+        KeyboardClicked?.Invoke(this, e);
+    }
+
+    /// <summary>
+    /// Stops the queue consumer and the hooks.
     /// </summary>
     public void Stop()
     {
+        StopAsync().ConfigureAwait(false).GetAwaiter().GetResult();
+    }
+    
+    /// <summary>
+    /// Stops the queue consumer and the hooks asynchronously.
+    /// </summary>
+    /// <returns>The awaitable task.</returns>
+    public async Task StopAsync()
+    {
+        if (!_started)
+            return;
+        
         // Step 1: Stop the statistics timer
         _statsTimer.Stop();
-        _statsTimer.Dispose();
 
         // Step 2: Stop the hooks
-        _keyboardHook?.Stop();
-        _mouseHook?.Stop();
+        if (_keyboardHook is not null)
+        {
+            _keyboardHook.KeyPressed -= OnKeyboardHookOnKeyPressed;
+            _keyboardHook.Dispose();
+            _keyboardHook = null;
+        }
+
+        if (_mouseHook is not null)
+        {
+            _mouseHook.MouseEvent -= OnMouseHookOnMouseEvent;
+            _mouseHook.Dispose();
+            _mouseHook = null;
+        }
 
         // Step 3: Wait until the queues are empty
-        while (!_keyboardQueue.IsEmpty && !_mouseQueue.IsEmpty)
+        var queueDrainTimeout = TimeSpan.FromSeconds(5);
+        var stopWaitingAt = DateTime.UtcNow.Add(queueDrainTimeout);
+
+        while ((!_keyboardQueue.IsEmpty || !_mouseQueue.IsEmpty) && DateTime.UtcNow < stopWaitingAt)
+            await Task.Delay(TimeSpan.FromMilliseconds(10)).ConfigureAwait(false);
+        
+        if (!_keyboardQueue.IsEmpty || !_mouseQueue.IsEmpty)
         {
-            Thread.Sleep(10);
+            Log.Warning(
+                "Stopped waiting for queues to drain. Keyboard queue empty: {KeyboardQueueEmpty}, Mouse queue empty: {MouseQueueEmpty}",
+                _keyboardQueue.IsEmpty,
+                _mouseQueue.IsEmpty);
         }
 
         // Step 4: Stop the consumer
         _stopRequested = true;
+        await _consumerCancellationTokenSource?.CancelAsync()!;
 
-        // Step 5: Clear the thread list
-        _threads.Clear();
+        // Step 5: Wait for the consumer tasks to stop
+        await WaitForConsumerTasksAsync().ConfigureAwait(false);
+
+        // Step 6: Flush remaining queued entries
+        await FlushQueuesAsync(CancellationToken.None).ConfigureAwait(false);
+        
+        // Step 7: Clear the consumer references
+        _consumerCancellationTokenSource?.Dispose();
+        _consumerCancellationTokenSource = null;
+        _keyboardConsumerTask = null;
+        _mouseConsumerTask = null;
+
+        _started = false;
+    }
+
+    /// <summary>
+    /// Waits until all consumer tasks have stopped.
+    /// </summary>
+    /// <returns>The awaitable task.</returns>
+    private async Task WaitForConsumerTasksAsync()
+    {
+        var tasks = new[]
+        {
+            _keyboardConsumerTask,
+            _mouseConsumerTask
+        };
+
+        var runningTasks = tasks
+            .Where(task => task is not null)
+            .Cast<Task>()
+            .ToArray();
+
+        try
+        {
+            await Task.WhenAll(runningTasks).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException)
+        {
+            // Expected when stopping the consumer
+        }
+    }
+    
+    /// <summary>
+    /// Flushes all remaining queued entries to the database.
+    /// </summary>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The awaitable task.</returns>
+    private async Task FlushQueuesAsync(CancellationToken cancellationToken)
+    {
+        while (!_keyboardQueue.IsEmpty)
+        {
+            var keys = DequeueKeyboardBatch();
+
+            if (keys.Count == 0)
+                break;
+
+            await using var context = _dbContextFactory.CreateWithoutTracking();
+            await context.InsertKeysAsync(keys, cancellationToken).ConfigureAwait(false);
+        }
+
+        while (!_mouseQueue.IsEmpty)
+        {
+            var mouseActions = DequeueMouseBatch();
+
+            if (mouseActions.Count == 0)
+                break;
+
+            await using var context = _dbContextFactory.CreateWithoutTracking();
+            await context.InsertMouseActionsAsync(mouseActions, cancellationToken).ConfigureAwait(false);
+        }
     }
 
     #endregion
@@ -268,7 +450,7 @@ internal sealed class DataManager
                 case MouseActionType.LeftButtonDown:
                     ClickCountValues.TodayMouseLeft = 1;
                     break;
-                case MouseActionType.RightButtonUp:
+                case MouseActionType.RightButtonDown:
                     ClickCountValues.TodayMouseRight = 1;
                     break;
             }
@@ -282,7 +464,7 @@ internal sealed class DataManager
                 case MouseActionType.LeftButtonDown:
                     ClickCountValues.TodayMouseLeft++;
                     break;
-                case MouseActionType.RightButtonUp:
+                case MouseActionType.RightButtonDown:
                     ClickCountValues.TodayMouseRight++;
                     break;
             }
@@ -298,60 +480,95 @@ internal sealed class DataManager
     /// <summary>
     /// Consumes the keyboard queue
     /// </summary>
-    private async void ConsumeKeyboardQueue()
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The awaitable task.</returns>
+    private async Task ConsumeKeyboardQueueAsync(CancellationToken cancellationToken)
     {
         try
         {
-            while (!_stopRequested)
+            while (!cancellationToken.IsCancellationRequested)
             {
-                while (!_keyboardQueue.IsEmpty)
-                {
-                    await using var context = new AppDbContext();
+                var keys = DequeueKeyboardBatch();
 
-                    while (_keyboardQueue.TryDequeue(out var key))
-                    {
-                        await context.InsertKeyAsync(key);
-                    }
+                if (keys.Count > 0)
+                {
+                    await using var context = new AppDbContext(true);
+                    await context.InsertKeysAsync(keys, cancellationToken).ConfigureAwait(false);
                 }
 
-                // Wait 50 milliseconds before the next try
-                Thread.Sleep(50);
+                await Task.Delay(QueuePollingInterval, cancellationToken).ConfigureAwait(false);
             }
+        }
+        catch (OperationCanceledException)
+        {
+            // Expected when stopping the consumer.
         }
         catch (Exception ex)
         {
             Log.Error(ex, "Error while consuming the keyboard queue.");
         }
     }
+    
+    /// <summary>
+    /// Dequeues a batch of keyboard entries.
+    /// </summary>
+    /// <returns>The dequeued keyboard entries.</returns>
+    private List<Key> DequeueKeyboardBatch()
+    {
+        var result = new List<Key>(MaxQueueBatchSize);
+
+        while (result.Count < MaxQueueBatchSize && _keyboardQueue.TryDequeue(out var key))
+            result.Add(key);
+
+        return result;
+    }
 
     /// <summary>
     /// Consumes the mouse queue
     /// </summary>
-    private async void ConsumeMouseQueue()
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The awaitable task.</returns>
+    private async Task ConsumeMouseQueueAsync(CancellationToken cancellationToken)
     {
         try
         {
-            while (!_stopRequested)
+            while (!cancellationToken.IsCancellationRequested)
             {
-                while (!_mouseQueue.IsEmpty)
-                {
-                    await using var context = new AppDbContext();
+                var mouseActions = DequeueMouseBatch();
 
-                    while (_mouseQueue.TryDequeue(out var message))
-                    {
-                        await context.InsertMouseActionAsync(message);
-                    }
+                if (mouseActions.Count > 0)
+                {
+                    await using var context = new AppDbContext(true);
+                    await context.InsertMouseActionsAsync(mouseActions, cancellationToken).ConfigureAwait(false);
                 }
 
-                // Wait 50 milliseconds before the next try
-                Thread.Sleep(50);
+                await Task.Delay(QueuePollingInterval, cancellationToken).ConfigureAwait(false);
             }
+        }
+        catch (OperationCanceledException)
+        {
+            // Expected when stopping the consumer.
         }
         catch (Exception ex)
         {
             Log.Error(ex, "Error while consuming the mouse queue.");
         }
     }
+    
+    /// <summary>
+    /// Dequeues a batch of mouse entries.
+    /// </summary>
+    /// <returns>The dequeued mouse entries.</returns>
+    private List<MouseActionType> DequeueMouseBatch()
+    {
+        var result = new List<MouseActionType>(MaxQueueBatchSize);
+
+        while (result.Count < MaxQueueBatchSize && _mouseQueue.TryDequeue(out var action))
+            result.Add(action);
+
+        return result;
+    }
+
 
     #endregion
 
@@ -363,7 +580,7 @@ internal sealed class DataManager
     /// <returns>The awaitable task</returns>
     public async Task LoadCountsAsync()
     {
-        await using var context = new AppDbContext();
+        await using var context = _dbContextFactory.CreateWithoutTracking();
 
         // Keyboard stats
         ClickCountValues.PreviousKeyboard = await context.LoadCountAsync(StatisticType.Keyboard, DateType.Yesterday);
@@ -384,7 +601,7 @@ internal sealed class DataManager
     /// <returns>The awaitable task</returns>
     public async Task LoadStatisticsAsync()
     {
-        await using var context = new AppDbContext();
+        await using var context = _dbContextFactory.CreateWithoutTracking();
         Statistics = await context.LoadStatisticsAsync();
 
         var statsHash = Statistics.GetHashCode();
@@ -398,4 +615,22 @@ internal sealed class DataManager
     }
 
     #endregion
+
+    /// <inheritdoc />
+    public void Dispose()
+    {
+        if (_disposed)
+            return;
+        
+        Stop();
+
+        _statsTimer.Elapsed -= StatsTimerOnElapsed;
+        _statsTimer.Dispose();
+
+        KeyboardClicked = null;
+        MouseClicked = null;
+        StatsUpdated = null;
+
+        _disposed = true;
+    }
 }

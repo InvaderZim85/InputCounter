@@ -1,20 +1,18 @@
-﻿<mah:MetroWindow
+﻿<controls:TerminalWindow
     x:Class="InputCounter.Ui.View.DataWindow"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="clr-namespace:InputCounter.Ui.Controls"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-    xmlns:local="clr-namespace:InputCounter.Ui.View"
-    xmlns:mah="http://metro.mahapps.com/winfx/xaml/controls"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:viewModel="clr-namespace:InputCounter.Ui.ViewModel"
     Title="Input data"
     Width="600"
     Height="450"
-    mah:DialogParticipation.Register="{Binding}"
-    BorderBrush="{DynamicResource MahApps.Brushes.Accent}"
-    BorderThickness="1"
+    MinWidth="480"
+    MinHeight="300"
+    Caption="Input data"
     Loaded="DataWindow_OnLoaded"
-    TitleCharacterCasing="Normal"
     WindowStartupLocation="CenterOwner"
     mc:Ignorable="d">
     <Window.DataContext>
@@ -24,27 +22,30 @@
     <Grid>
         <Grid.RowDefinitions>
             <RowDefinition Height="*" />
-            <RowDefinition Height="Auto" />
+            <RowDefinition Height="40" />
         </Grid.RowDefinitions>
 
-        <TabControl Grid.Row="0">
+        <TabControl Grid.Row="0" Margin="17,10">
             <TabItem Header="Keyboard clicks">
                 <Grid>
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />
-                        <RowDefinition Height="Auto" />
                         <RowDefinition Height="*" />
                     </Grid.RowDefinitions>
 
-                    <StackPanel Grid.Row="0" Orientation="Horizontal">
-                        <Label Content="Average:" />
-                        <Label Content="{Binding AverageKeyboardClickCount, StringFormat={}{0:N0}}" />
+                    <StackPanel
+                        Grid.Row="0"
+                        Margin="6,7"
+                        Orientation="Horizontal">
+                        <TextBlock Style="{StaticResource Terminal.Text.Dim}" Text="Average:" />
+                        <TextBlock
+                            Margin="7,0,0,0"
+                            FontWeight="SemiBold"
+                            Text="{Binding AverageKeyboardClickCount, StringFormat={}{0:N0}}" />
                     </StackPanel>
 
-                    <Separator Grid.Row="1" />
-
                     <DataGrid
-                        Grid.Row="2"
+                        Grid.Row="1"
                         IsReadOnly="True"
                         ItemsSource="{Binding KeyboardClickCount}">
                         <DataGrid.Columns>
@@ -69,19 +70,22 @@
                 <Grid>
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />
-                        <RowDefinition Height="Auto" />
                         <RowDefinition Height="*" />
                     </Grid.RowDefinitions>
 
-                    <StackPanel Grid.Row="0" Orientation="Horizontal">
-                        <Label Content="Average:" />
-                        <Label Content="{Binding AverageMouseClickCount, StringFormat={}{0:N0}}" />
+                    <StackPanel
+                        Grid.Row="0"
+                        Margin="6,7"
+                        Orientation="Horizontal">
+                        <TextBlock Style="{StaticResource Terminal.Text.Dim}" Text="Average:" />
+                        <TextBlock
+                            Margin="7,0,0,0"
+                            FontWeight="SemiBold"
+                            Text="{Binding AverageMouseClickCount, StringFormat={}{0:N0}}" />
                     </StackPanel>
 
-                    <Separator Grid.Row="1" />
-
                     <DataGrid
-                        Grid.Row="2"
+                        Grid.Row="1"
                         IsReadOnly="True"
                         ItemsSource="{Binding MouseClickCount}">
                         <DataGrid.Columns>
@@ -129,15 +133,15 @@
             </TabItem>
         </TabControl>
 
-        <StackPanel
+        <Border
             Grid.Row="1"
-            FlowDirection="RightToLeft"
-            Orientation="Horizontal">
+            BorderBrush="{StaticResource Terminal.Brush.Ink}"
+            BorderThickness="0,1,0,0">
             <Button
-                Width="50"
+                Margin="17,0"
+                HorizontalAlignment="Right"
                 Click="ButtonClose_Click"
                 Content="Close" />
-        </StackPanel>
-
+        </Border>
     </Grid>
-</mah:MetroWindow>
+</controls:TerminalWindow>

@@ -1,0 +1,822 @@
+<ResourceDictionary
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="clr-namespace:InputCounter.Ui.Controls">
+
+    <!--
+        The "terminal" theme of the application.
+        To change the color of the theme, adjust the colors in the following block.
+        Alternatives for "Ink": #6CF2A0 (phosphor green), #E6ECEF (cold white)
+    -->
+    <Color x:Key="Terminal.Color.Ink">#FFB627</Color>
+    <Color x:Key="Terminal.Color.InkDim">#C18A1E</Color>
+    <Color x:Key="Terminal.Color.Background">#110C03</Color>
+    <Color x:Key="Terminal.Color.Track">#353029</Color>
+    <Color x:Key="Terminal.Color.Surface">#2E2921</Color>
+    <Color x:Key="Terminal.Color.SurfaceHover">#4F4B44</Color>
+
+    <SolidColorBrush x:Key="Terminal.Brush.Ink" Color="{StaticResource Terminal.Color.Ink}" />
+    <SolidColorBrush x:Key="Terminal.Brush.InkDim" Color="{StaticResource Terminal.Color.InkDim}" />
+    <SolidColorBrush x:Key="Terminal.Brush.Background" Color="{StaticResource Terminal.Color.Background}" />
+    <SolidColorBrush x:Key="Terminal.Brush.Track" Color="{StaticResource Terminal.Color.Track}" />
+    <SolidColorBrush x:Key="Terminal.Brush.Surface" Color="{StaticResource Terminal.Color.Surface}" />
+    <SolidColorBrush x:Key="Terminal.Brush.SurfaceHover" Color="{StaticResource Terminal.Color.SurfaceHover}" />
+    <SolidColorBrush
+        x:Key="Terminal.Brush.Overlay"
+        Opacity="0.8"
+        Color="{StaticResource Terminal.Color.Background}" />
+
+    <FontFamily x:Key="Terminal.Font">/InputCounter;component/Assets/Fonts/#IBM Plex Mono, Consolas, Courier New</FontFamily>
+    <FontFamily x:Key="Terminal.Font.Japanese">MS Gothic, Yu Gothic UI, Meiryo</FontFamily>
+
+    <!--  Slanted segments of the progress bar. The two shapes form one seamless tile, which is scaled to 8 x 14  -->
+    <GeometryGroup x:Key="Terminal.Geometry.Segments" FillRule="Nonzero">
+        <PathGeometry Figures="M 11,0 L 11,14.545 L 8,20 L 0,20 Z" />
+        <PathGeometry Figures="M 0,0 L 8,0 L 0,14.545 Z" />
+    </GeometryGroup>
+
+    <DrawingBrush
+        x:Key="Terminal.Brush.SegmentsInk"
+        TileMode="Tile"
+        Viewport="0,0,8,14"
+        ViewportUnits="Absolute">
+        <DrawingBrush.Drawing>
+            <GeometryDrawing Brush="{StaticResource Terminal.Brush.Ink}" Geometry="{StaticResource Terminal.Geometry.Segments}" />
+        </DrawingBrush.Drawing>
+    </DrawingBrush>
+
+    <DrawingBrush
+        x:Key="Terminal.Brush.SegmentsTrack"
+        TileMode="Tile"
+        Viewport="0,0,8,14"
+        ViewportUnits="Absolute">
+        <DrawingBrush.Drawing>
+            <GeometryDrawing Brush="{StaticResource Terminal.Brush.Track}" Geometry="{StaticResource Terminal.Geometry.Segments}" />
+        </DrawingBrush.Drawing>
+    </DrawingBrush>
+
+    <!--  Hazard stripes of the divider (tile is scaled to 14 x 8)  -->
+    <DrawingBrush
+        x:Key="Terminal.Brush.Hazard"
+        TileMode="Tile"
+        Viewport="0,0,14,8"
+        ViewportUnits="Absolute">
+        <DrawingBrush.Drawing>
+            <GeometryDrawing Brush="{StaticResource Terminal.Brush.Ink}">
+                <GeometryDrawing.Geometry>
+                    <GeometryGroup FillRule="Nonzero">
+                        <PathGeometry Figures="M 12,0 L 20,0 L 20,2 L 10,12 L 0,12 Z" />
+                        <PathGeometry Figures="M 0,0 L 2,0 L 0,2 Z" />
+                    </GeometryGroup>
+                </GeometryDrawing.Geometry>
+            </GeometryDrawing>
+        </DrawingBrush.Drawing>
+    </DrawingBrush>
+
+    <!--  Scan lines, which are placed over the complete window (tile 1 x 3)  -->
+    <DrawingBrush
+        x:Key="Terminal.Brush.ScanLines"
+        TileMode="Tile"
+        Viewport="0,0,1,3"
+        ViewportUnits="Absolute">
+        <DrawingBrush.Drawing>
+            <DrawingGroup>
+                <GeometryDrawing Brush="Transparent">
+                    <GeometryDrawing.Geometry>
+                        <RectangleGeometry Rect="0,0,1,3" />
+                    </GeometryDrawing.Geometry>
+                </GeometryDrawing>
+                <GeometryDrawing Brush="#2E000000">
+                    <GeometryDrawing.Geometry>
+                        <RectangleGeometry Rect="0,0,1,1" />
+                    </GeometryDrawing.Geometry>
+                </GeometryDrawing>
+            </DrawingGroup>
+        </DrawingBrush.Drawing>
+    </DrawingBrush>
+
+    <!--  Text  -->
+    <Style x:Key="Terminal.Text" TargetType="{x:Type TextBlock}">
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+
+    <Style
+        x:Key="Terminal.Text.Dim"
+        BasedOn="{StaticResource Terminal.Text}"
+        TargetType="{x:Type TextBlock}">
+        <Setter Property="Foreground" Value="{StaticResource Terminal.Brush.InkDim}" />
+    </Style>
+
+    <Style
+        x:Key="Terminal.Text.Japanese"
+        BasedOn="{StaticResource Terminal.Text.Dim}"
+        TargetType="{x:Type TextBlock}">
+        <Setter Property="FontFamily" Value="{StaticResource Terminal.Font.Japanese}" />
+    </Style>
+
+    <!--  Read only values. A text box is used, so that the values can be selected and copied  -->
+    <Style x:Key="Terminal.Value" TargetType="{x:Type TextBox}">
+        <Setter Property="IsReadOnly" Value="True" />
+        <Setter Property="IsTabStop" Value="False" />
+        <Setter Property="Margin" Value="-2,0" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Foreground" Value="{StaticResource Terminal.Brush.Ink}" />
+        <Setter Property="SelectionBrush" Value="{StaticResource Terminal.Brush.Ink}" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="HorizontalAlignment" Value="Right" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="{x:Type TextBox}">
+                    <Border Background="{TemplateBinding Background}">
+                        <ScrollViewer
+                            x:Name="PART_ContentHost"
+                            Focusable="False"
+                            HorizontalScrollBarVisibility="Hidden"
+                            VerticalScrollBarVisibility="Hidden" />
+                    </Border>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style
+        x:Key="Terminal.Value.Large"
+        BasedOn="{StaticResource Terminal.Value}"
+        TargetType="{x:Type TextBox}">
+        <Setter Property="FontSize" Value="20" />
+    </Style>
+
+    <Style
+        x:Key="Terminal.Value.Dim"
+        BasedOn="{StaticResource Terminal.Value}"
+        TargetType="{x:Type TextBox}">
+        <Setter Property="Foreground" Value="{StaticResource Terminal.Brush.InkDim}" />
+        <Setter Property="FontWeight" Value="Normal" />
+    </Style>
+
+    <!--  Command line input  -->
+    <Style x:Key="Terminal.CommandLine" TargetType="{x:Type TextBox}">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Foreground" Value="{StaticResource Terminal.Brush.Ink}" />
+        <Setter Property="CaretBrush" Value="{StaticResource Terminal.Brush.Ink}" />
+        <Setter Property="SelectionBrush" Value="{StaticResource Terminal.Brush.Ink}" />
+        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+        <Setter Property="MaxLength" Value="40" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="{x:Type TextBox}">
+                    <Grid Background="Transparent">
+                        <!--  The block cursor is only shown, when the input is empty and has no focus  -->
+                        <Rectangle
+                            x:Name="BlockCursor"
+                            Width="7"
+                            Height="14"
+                            Margin="2,0,0,0"
+                            HorizontalAlignment="Left"
+                            VerticalAlignment="Center"
+                            Fill="{TemplateBinding Foreground}"
+                            Visibility="Collapsed" />
+                        <ScrollViewer
+                            x:Name="PART_ContentHost"
+                            VerticalAlignment="Center"
+                            Focusable="False"
+                            HorizontalScrollBarVisibility="Hidden"
+                            VerticalScrollBarVisibility="Hidden" />
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <MultiTrigger>
+                            <MultiTrigger.Conditions>
+                                <Condition Property="Text" Value="" />
+                                <Condition Property="IsKeyboardFocused" Value="False" />
+                            </MultiTrigger.Conditions>
+                            <Setter TargetName="BlockCursor" Property="Visibility" Value="Visible" />
+                        </MultiTrigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!--  Inverted section header (left: header, right: content)  -->
+    <Style x:Key="Terminal.SectionHeader" TargetType="{x:Type HeaderedContentControl}">
+        <Setter Property="Height" Value="20" />
+        <Setter Property="IsTabStop" Value="False" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Foreground" Value="{StaticResource Terminal.Brush.Background}" />
+        <Setter Property="Background" Value="{StaticResource Terminal.Brush.Ink}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="{x:Type HeaderedContentControl}">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="10" />
+                        </Grid.ColumnDefinitions>
+
+                        <Rectangle Grid.Column="0" Fill="{TemplateBinding Background}" />
+                        <Polygon
+                            Grid.Column="1"
+                            Fill="{TemplateBinding Background}"
+                            Points="0,0 10,0 10,10 0,20" />
+
+                        <DockPanel
+                            Grid.Column="0"
+                            Grid.ColumnSpan="2"
+                            Margin="6,0,15,0"
+                            LastChildFill="False">
+                            <ContentPresenter
+                                VerticalAlignment="Center"
+                                ContentSource="Header"
+                                DockPanel.Dock="Left" />
+                            <ContentPresenter VerticalAlignment="Center" DockPanel.Dock="Right" />
+                        </DockPanel>
+                    </Grid>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!--  Progress bar  -->
+    <Style TargetType="{x:Type ProgressBar}">
+        <Setter Property="Height" Value="14" />
+        <Setter Property="Minimum" Value="0" />
+        <Setter Property="Background" Value="{StaticResource Terminal.Brush.SegmentsTrack}" />
+        <Setter Property="Foreground" Value="{StaticResource Terminal.Brush.SegmentsInk}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="{x:Type ProgressBar}">
+                    <Grid>
+                        <Rectangle x:Name="PART_Track" Fill="{TemplateBinding Background}" />
+                        <!--  Cover the track, otherwise its segments shine through at the edges  -->
+                        <Border
+                            x:Name="PART_Indicator"
+                            HorizontalAlignment="Left"
+                            Background="{StaticResource Terminal.Brush.Background}">
+                            <Rectangle Fill="{TemplateBinding Foreground}" />
+                        </Border>
+                    </Grid>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!--  Button  -->
+    <Style TargetType="{x:Type Button}">
+        <Setter Property="Width" Value="88" />
+        <Setter Property="Height" Value="28" />
+        <Setter Property="Background" Value="{StaticResource Terminal.Brush.Surface}" />
+        <Setter Property="Foreground" Value="{StaticResource Terminal.Brush.Ink}" />
+        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="{x:Type Button}">
+                    <Grid>
+                        <Path
+                            x:Name="Shape"
+                            Data="M 8,0 L 88,0 L 88,20 L 80,28 L 0,28 L 0,8 Z"
+                            Fill="{TemplateBinding Background}"
+                            Stretch="Fill" />
+                        <ContentPresenter
+                            HorizontalAlignment="Center"
+                            VerticalAlignment="Center"
+                            RecognizesAccessKey="True" />
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Shape" Property="Fill" Value="{StaticResource Terminal.Brush.SurfaceHover}" />
+                        </Trigger>
+                        <Trigger Property="IsKeyboardFocused" Value="True">
+                            <Setter TargetName="Shape" Property="Stroke" Value="{StaticResource Terminal.Brush.Ink}" />
+                            <Setter TargetName="Shape" Property="StrokeThickness" Value="1" />
+                        </Trigger>
+                        <Trigger Property="IsPressed" Value="True">
+                            <Setter TargetName="Shape" Property="Fill" Value="{StaticResource Terminal.Brush.Ink}" />
+                            <Setter Property="Foreground" Value="{StaticResource Terminal.Brush.Background}" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!--  Buttons of the title bar  -->
+    <Style x:Key="Terminal.CaptionButton" TargetType="{x:Type Button}">
+        <Setter Property="Width" Value="40" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Foreground" Value="{StaticResource Terminal.Brush.Ink}" />
+        <Setter Property="Focusable" Value="False" />
+        <Setter Property="WindowChrome.IsHitTestVisibleInChrome" Value="True" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="{x:Type Button}">
+                    <Border x:Name="Root" Background="{TemplateBinding Background}">
+                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Root" Property="Background" Value="{StaticResource Terminal.Brush.SurfaceHover}" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!--  Check box, which is shown as "[ ]" or "[x]"  -->
+    <Style TargetType="{x:Type CheckBox}">
+        <Setter Property="Height" Value="28" />
+        <Setter Property="Foreground" Value="{StaticResource Terminal.Brush.Ink}" />
+        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="{x:Type CheckBox}">
+                    <Grid Background="Transparent">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock
+                            x:Name="Mark"
+                            Grid.Column="0"
+                            VerticalAlignment="Center"
+                            Text="[ ]" />
+                        <ContentPresenter
+                            Grid.Column="1"
+                            Margin="7,0,0,0"
+                            VerticalAlignment="Center"
+                            RecognizesAccessKey="True" />
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsChecked" Value="True">
+                            <Setter TargetName="Mark" Property="Text" Value="[x]" />
+                        </Trigger>
+                        <Trigger Property="IsKeyboardFocused" Value="True">
+                            <Setter TargetName="Mark" Property="Background" Value="{StaticResource Terminal.Brush.Ink}" />
+                            <Setter TargetName="Mark" Property="Foreground" Value="{StaticResource Terminal.Brush.Background}" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!--  Tab control  -->
+    <Style TargetType="{x:Type TabControl}">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="{x:Type TabControl}">
+                    <Grid KeyboardNavigation.TabNavigation="Local">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="*" />
+                        </Grid.RowDefinitions>
+                        <Border
+                            Grid.Row="0"
+                            BorderBrush="{StaticResource Terminal.Brush.Ink}"
+                            BorderThickness="0,0,0,1">
+                            <TabPanel
+                                x:Name="HeaderPanel"
+                                IsItemsHost="True"
+                                KeyboardNavigation.TabIndex="1" />
+                        </Border>
+                        <ContentPresenter
+                            x:Name="PART_SelectedContentHost"
+                            Grid.Row="1"
+                            ContentSource="SelectedContent"
+                            KeyboardNavigation.DirectionalNavigation="Contained"
+                            KeyboardNavigation.TabIndex="2"
+                            KeyboardNavigation.TabNavigation="Local" />
+                    </Grid>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style TargetType="{x:Type TabItem}">
+        <Setter Property="Foreground" Value="{StaticResource Terminal.Brush.Ink}" />
+        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="{x:Type TabItem}">
+                    <Border
+                        x:Name="Root"
+                        Padding="10,3"
+                        Background="Transparent"
+                        BorderBrush="Transparent"
+                        BorderThickness="2">
+                        <!--  Only the header changes its color. The content inherits the color of the tab item  -->
+                        <ContentPresenter
+                            x:Name="HeaderContent"
+                            ContentSource="Header"
+                            RecognizesAccessKey="True" />
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Root" Property="Background" Value="{StaticResource Terminal.Brush.Surface}" />
+                        </Trigger>
+                        <Trigger Property="IsSelected" Value="True">
+                            <Setter TargetName="Root" Property="Background" Value="{StaticResource Terminal.Brush.Ink}" />
+                            <Setter TargetName="HeaderContent" Property="TextElement.Foreground" Value="{StaticResource Terminal.Brush.Background}" />
+                            <Setter TargetName="HeaderContent" Property="TextElement.FontWeight" Value="SemiBold" />
+                        </Trigger>
+                        <Trigger Property="IsKeyboardFocused" Value="True">
+                            <Setter TargetName="Root" Property="BorderBrush" Value="{StaticResource Terminal.Brush.InkDim}" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!--  Scroll bar  -->
+    <Style x:Key="Terminal.ScrollBar.PageButton" TargetType="{x:Type RepeatButton}">
+        <Setter Property="Focusable" Value="False" />
+        <Setter Property="IsTabStop" Value="False" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="{x:Type RepeatButton}">
+                    <Border Background="Transparent" />
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style x:Key="Terminal.ScrollBar.Thumb" TargetType="{x:Type Thumb}">
+        <Setter Property="IsTabStop" Value="False" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="{x:Type Thumb}">
+                    <Border x:Name="Root" Background="{StaticResource Terminal.Brush.InkDim}" />
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Root" Property="Background" Value="{StaticResource Terminal.Brush.Ink}" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <ControlTemplate x:Key="Terminal.ScrollBar.Vertical" TargetType="{x:Type ScrollBar}">
+        <Grid Background="{StaticResource Terminal.Brush.Surface}">
+            <Track x:Name="PART_Track" IsDirectionReversed="True">
+                <Track.DecreaseRepeatButton>
+                    <RepeatButton Command="ScrollBar.PageUpCommand" Style="{StaticResource Terminal.ScrollBar.PageButton}" />
+                </Track.DecreaseRepeatButton>
+                <Track.IncreaseRepeatButton>
+                    <RepeatButton Command="ScrollBar.PageDownCommand" Style="{StaticResource Terminal.ScrollBar.PageButton}" />
+                </Track.IncreaseRepeatButton>
+                <Track.Thumb>
+                    <Thumb Style="{StaticResource Terminal.ScrollBar.Thumb}" />
+                </Track.Thumb>
+            </Track>
+        </Grid>
+    </ControlTemplate>
+
+    <ControlTemplate x:Key="Terminal.ScrollBar.Horizontal" TargetType="{x:Type ScrollBar}">
+        <Grid Background="{StaticResource Terminal.Brush.Surface}">
+            <Track x:Name="PART_Track">
+                <Track.DecreaseRepeatButton>
+                    <RepeatButton Command="ScrollBar.PageLeftCommand" Style="{StaticResource Terminal.ScrollBar.PageButton}" />
+                </Track.DecreaseRepeatButton>
+                <Track.IncreaseRepeatButton>
+                    <RepeatButton Command="ScrollBar.PageRightCommand" Style="{StaticResource Terminal.ScrollBar.PageButton}" />
+                </Track.IncreaseRepeatButton>
+                <Track.Thumb>
+                    <Thumb Style="{StaticResource Terminal.ScrollBar.Thumb}" />
+                </Track.Thumb>
+            </Track>
+        </Grid>
+    </ControlTemplate>
+
+    <Style TargetType="{x:Type ScrollBar}">
+        <Style.Triggers>
+            <Trigger Property="Orientation" Value="Vertical">
+                <Setter Property="Width" Value="12" />
+                <Setter Property="MinWidth" Value="12" />
+                <Setter Property="Template" Value="{StaticResource Terminal.ScrollBar.Vertical}" />
+            </Trigger>
+            <Trigger Property="Orientation" Value="Horizontal">
+                <Setter Property="Height" Value="12" />
+                <Setter Property="MinHeight" Value="12" />
+                <Setter Property="Template" Value="{StaticResource Terminal.ScrollBar.Horizontal}" />
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+
+    <!--  Data grid  -->
+    <Style x:Key="Terminal.DataGrid.HeaderGripper" TargetType="{x:Type Thumb}">
+        <Setter Property="Width" Value="8" />
+        <Setter Property="Cursor" Value="SizeWE" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="{x:Type Thumb}">
+                    <Border Background="Transparent" />
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style TargetType="{x:Type DataGridColumnHeader}">
+        <Setter Property="Foreground" Value="{StaticResource Terminal.Brush.Ink}" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="{x:Type DataGridColumnHeader}">
+                    <Grid>
+                        <Border
+                            x:Name="Root"
+                            Padding="6,4"
+                            Background="Transparent"
+                            BorderBrush="{StaticResource Terminal.Brush.Ink}"
+                            BorderThickness="0,0,0,2">
+                            <StackPanel Orientation="Horizontal">
+                                <ContentPresenter VerticalAlignment="Center" />
+                                <Path
+                                    x:Name="SortArrow"
+                                    Margin="8,0,0,0"
+                                    VerticalAlignment="Center"
+                                    Data="M 0,6 L 5,0 L 10,6 Z"
+                                    Fill="{TemplateBinding Foreground}"
+                                    Visibility="Hidden" />
+                            </StackPanel>
+                        </Border>
+                        <Thumb
+                            x:Name="PART_LeftHeaderGripper"
+                            HorizontalAlignment="Left"
+                            Style="{StaticResource Terminal.DataGrid.HeaderGripper}" />
+                        <Thumb
+                            x:Name="PART_RightHeaderGripper"
+                            HorizontalAlignment="Right"
+                            Style="{StaticResource Terminal.DataGrid.HeaderGripper}" />
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Root" Property="Background" Value="{StaticResource Terminal.Brush.Surface}" />
+                        </Trigger>
+                        <Trigger Property="SortDirection" Value="Ascending">
+                            <Setter TargetName="SortArrow" Property="Visibility" Value="Visible" />
+                        </Trigger>
+                        <Trigger Property="SortDirection" Value="Descending">
+                            <Setter TargetName="SortArrow" Property="Visibility" Value="Visible" />
+                            <Setter TargetName="SortArrow" Property="Data" Value="M 0,0 L 5,6 L 10,0 Z" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style TargetType="{x:Type DataGridCell}">
+        <Setter Property="Foreground" Value="{StaticResource Terminal.Brush.Ink}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="{x:Type DataGridCell}">
+                    <Border
+                        x:Name="Root"
+                        Padding="4,2"
+                        Background="Transparent">
+                        <ContentPresenter VerticalAlignment="Center" />
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsSelected" Value="True">
+                            <Setter TargetName="Root" Property="Background" Value="{StaticResource Terminal.Brush.Ink}" />
+                            <Setter Property="Foreground" Value="{StaticResource Terminal.Brush.Background}" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style TargetType="{x:Type DataGridRow}">
+        <Setter Property="Background" Value="Transparent" />
+        <Style.Triggers>
+            <Trigger Property="IsMouseOver" Value="True">
+                <Setter Property="Background" Value="{StaticResource Terminal.Brush.Surface}" />
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+
+    <Style TargetType="{x:Type DataGrid}">
+        <Setter Property="AutoGenerateColumns" Value="False" />
+        <Setter Property="CanUserAddRows" Value="False" />
+        <Setter Property="CanUserDeleteRows" Value="False" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Foreground" Value="{StaticResource Terminal.Brush.Ink}" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="GridLinesVisibility" Value="Horizontal" />
+        <Setter Property="HeadersVisibility" Value="Column" />
+        <Setter Property="HorizontalGridLinesBrush" Value="{StaticResource Terminal.Brush.Track}" />
+    </Style>
+
+    <!--  Window  -->
+    <Style x:Key="Terminal.Window" TargetType="{x:Type controls:TerminalWindow}">
+        <Setter Property="Background" Value="{StaticResource Terminal.Brush.Background}" />
+        <Setter Property="BorderBrush" Value="{StaticResource Terminal.Brush.Ink}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="FontFamily" Value="{StaticResource Terminal.Font}" />
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="Foreground" Value="{StaticResource Terminal.Brush.Ink}" />
+        <Setter Property="SnapsToDevicePixels" Value="True" />
+        <Setter Property="UseLayoutRounding" Value="True" />
+        <Setter Property="WindowChrome.WindowChrome">
+            <Setter.Value>
+                <WindowChrome
+                    CaptionHeight="32"
+                    CornerRadius="0"
+                    GlassFrameThickness="0"
+                    ResizeBorderThickness="6"
+                    UseAeroCaptionButtons="False" />
+            </Setter.Value>
+        </Setter>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="{x:Type controls:TerminalWindow}">
+                    <Border
+                        x:Name="Root"
+                        Background="{TemplateBinding Background}"
+                        BorderBrush="{TemplateBinding BorderBrush}"
+                        BorderThickness="{TemplateBinding BorderThickness}">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="32" />
+                                <RowDefinition Height="*" />
+                            </Grid.RowDefinitions>
+
+                            <!--  Title bar  -->
+                            <Border
+                                Grid.Row="0"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="0,0,0,1">
+                                <DockPanel LastChildFill="False">
+                                    <TextBlock
+                                        Margin="17,0,0,0"
+                                        DockPanel.Dock="Left"
+                                        FontWeight="SemiBold"
+                                        Style="{StaticResource Terminal.Text}"
+                                        Text="{TemplateBinding Caption}" />
+                                    <TextBlock
+                                        Margin="9,0,0,0"
+                                        DockPanel.Dock="Left"
+                                        Style="{StaticResource Terminal.Text.Dim}"
+                                        Text="{TemplateBinding SubCaption}" />
+
+                                    <Button
+                                        Command="{x:Static SystemCommands.CloseWindowCommand}"
+                                        DockPanel.Dock="Right"
+                                        Style="{StaticResource Terminal.CaptionButton}"
+                                        ToolTip="Close">
+                                        <Path
+                                            Data="M 1,1 L 11,11 M 11,1 L 1,11"
+                                            Stroke="{StaticResource Terminal.Brush.Ink}"
+                                            StrokeThickness="1" />
+                                    </Button>
+                                    <Button
+                                        x:Name="MaximizeButton"
+                                        Command="{x:Static SystemCommands.MaximizeWindowCommand}"
+                                        DockPanel.Dock="Right"
+                                        Style="{StaticResource Terminal.CaptionButton}"
+                                        ToolTip="Maximize">
+                                        <Path
+                                            Data="M 1.5,1.5 H 10.5 V 10.5 H 1.5 Z"
+                                            Stroke="{StaticResource Terminal.Brush.Ink}"
+                                            StrokeThickness="1" />
+                                    </Button>
+                                    <Button
+                                        x:Name="RestoreButton"
+                                        Command="{x:Static SystemCommands.RestoreWindowCommand}"
+                                        DockPanel.Dock="Right"
+                                        Style="{StaticResource Terminal.CaptionButton}"
+                                        ToolTip="Restore"
+                                        Visibility="Collapsed">
+                                        <Path
+                                            Data="M 1.5,3.5 H 8.5 V 10.5 H 1.5 Z M 3.5,3.5 V 1.5 H 10.5 V 8.5 H 8.5"
+                                            Stroke="{StaticResource Terminal.Brush.Ink}"
+                                            StrokeThickness="1" />
+                                    </Button>
+                                    <Button
+                                        x:Name="MinimizeButton"
+                                        Command="{x:Static SystemCommands.MinimizeWindowCommand}"
+                                        DockPanel.Dock="Right"
+                                        Style="{StaticResource Terminal.CaptionButton}"
+                                        ToolTip="Minimize">
+                                        <Path
+                                            Data="M 1,6.5 H 11"
+                                            Stroke="{StaticResource Terminal.Brush.Ink}"
+                                            StrokeThickness="1" />
+                                    </Button>
+
+                                    <!--  Decoration only  -->
+                                    <Path
+                                        Width="92"
+                                        Height="12"
+                                        Margin="0,0,10,0"
+                                        VerticalAlignment="Center"
+                                        Data="M0,0h2v18h-2z M4,0h1v18h-1z M7,0h4v18h-4z M13,0h1v18h-1z M16,0h2v18h-2z M21,0h1v18h-1z M24,0h3v18h-3z M29,0h1v18h-1z M32,0h1v18h-1z M35,0h4v18h-4z M41,0h2v18h-2z M45,0h1v18h-1z M49,0h1v18h-1z M52,0h3v18h-3z M57,0h2v18h-2z M61,0h1v18h-1z M64,0h4v18h-4z M71,0h1v18h-1z M74,0h2v18h-2z M78,0h1v18h-1z M81,0h3v18h-3z M86,0h1v18h-1z M89,0h3v18h-3z"
+                                        DockPanel.Dock="Right"
+                                        Fill="{StaticResource Terminal.Brush.Ink}"
+                                        Stretch="Fill" />
+                                    <TextBlock
+                                        Margin="0,0,10,0"
+                                        DockPanel.Dock="Right"
+                                        FontSize="14"
+                                        Foreground="{StaticResource Terminal.Brush.Ink}"
+                                        Style="{StaticResource Terminal.Text.Japanese}"
+                                        Text="入力計数" />
+                                </DockPanel>
+                            </Border>
+
+                            <!--  Content. It is disabled while a dialog is shown  -->
+                            <AdornerDecorator Grid.Row="1">
+                                <AdornerDecorator.Style>
+                                    <Style TargetType="{x:Type AdornerDecorator}">
+                                        <Setter Property="IsEnabled" Value="False" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding Dialog, FallbackValue={x:Null}}" Value="{x:Null}">
+                                                <Setter Property="IsEnabled" Value="True" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </AdornerDecorator.Style>
+                                <ContentPresenter />
+                            </AdornerDecorator>
+
+                            <!--  Dialog (progress / error), see ViewModelBase.Dialog  -->
+                            <Border Grid.Row="1" Background="{StaticResource Terminal.Brush.Overlay}">
+                                <Border.Style>
+                                    <Style TargetType="{x:Type Border}">
+                                        <Setter Property="Visibility" Value="Visible" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding Dialog, FallbackValue={x:Null}}" Value="{x:Null}">
+                                                <Setter Property="Visibility" Value="Collapsed" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Border.Style>
+                                <Border
+                                    MinWidth="320"
+                                    MaxWidth="480"
+                                    Margin="17"
+                                    HorizontalAlignment="Center"
+                                    VerticalAlignment="Center"
+                                    Background="{StaticResource Terminal.Brush.Background}"
+                                    BorderBrush="{StaticResource Terminal.Brush.Ink}"
+                                    BorderThickness="1">
+                                    <StackPanel Margin="12">
+                                        <HeaderedContentControl Header="{Binding Dialog.Title}" Style="{StaticResource Terminal.SectionHeader}" />
+                                        <TextBlock
+                                            Margin="0,12,0,0"
+                                            Text="{Binding Dialog.Message}"
+                                            TextWrapping="Wrap" />
+                                        <Button
+                                            Margin="0,14,0,0"
+                                            HorizontalAlignment="Right"
+                                            Command="{Binding CloseDialogCommand}"
+                                            Content="OK"
+                                            IsDefault="True">
+                                            <Button.Style>
+                                                <Style BasedOn="{StaticResource {x:Type Button}}" TargetType="{x:Type Button}">
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding Dialog.IsBusy}" Value="True">
+                                                            <Setter Property="Visibility" Value="Collapsed" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </Button.Style>
+                                        </Button>
+                                    </StackPanel>
+                                </Border>
+                            </Border>
+
+                            <!--  Scan lines  -->
+                            <Rectangle
+                                Grid.Row="0"
+                                Grid.RowSpan="2"
+                                Fill="{StaticResource Terminal.Brush.ScanLines}"
+                                IsHitTestVisible="False" />
+                        </Grid>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="WindowState" Value="Maximized">
+                            <!--  A maximized window is larger than the screen, the margin compensates this  -->
+                            <Setter TargetName="Root" Property="Margin" Value="7" />
+                            <Setter TargetName="MaximizeButton" Property="Visibility" Value="Collapsed" />
+                            <Setter TargetName="RestoreButton" Property="Visibility" Value="Visible" />
+                        </Trigger>
+                        <Trigger Property="ResizeMode" Value="CanMinimize">
+                            <Setter TargetName="MaximizeButton" Property="Visibility" Value="Collapsed" />
+                        </Trigger>
+                        <Trigger Property="ResizeMode" Value="NoResize">
+                            <Setter TargetName="MaximizeButton" Property="Visibility" Value="Collapsed" />
+                            <Setter TargetName="MinimizeButton" Property="Visibility" Value="Collapsed" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+</ResourceDictionary>

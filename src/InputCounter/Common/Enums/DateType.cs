@@ -3,7 +3,7 @@
 /// <summary>
 /// The different date types
 /// </summary>
-internal enum DateType
+public enum DateType
 {
     /// <summary>
     /// The values of today

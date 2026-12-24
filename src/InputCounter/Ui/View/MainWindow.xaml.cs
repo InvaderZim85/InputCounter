@@ -1,15 +1,20 @@
 ﻿using System.ComponentModel;
 using System.Windows;
+using InputCounter.Ui.Controls;
 using InputCounter.Ui.ViewModel;
-using MahApps.Metro.Controls;
 
 namespace InputCounter.Ui.View;
 
 /// <summary>
 /// Interaction logic for MainWindow.xaml
 /// </summary>
-public partial class MainWindow : MetroWindow
+public partial class MainWindow : TerminalWindow
 {
+    /// <summary>
+    /// Indicates whether the asynchronous close operation is already running.
+    /// </summary>
+    private bool _isClosing;
+    
     /// <summary>
     /// Creates a new instance of the <see cref="MainWindow"/>
     /// </summary>
@@ -23,13 +28,15 @@ public partial class MainWindow : MetroWindow
     /// </summary>
     /// <param name="sender">The <see cref="MainWindow"/></param>
     /// <param name="e">The event arguments</param>
-    private void MainWindow_OnLoaded(object sender, RoutedEventArgs e)
+    private async void MainWindow_OnLoaded(object sender, RoutedEventArgs e)
     {
         if (DataContext is not MainWindowViewModel viewModel) 
             return;
 
-        viewModel.InitViewModel();
-        viewModel.InitData();
+        viewModel.CloseRequested += (_, _) => Close();
+
+        await viewModel.InitViewModelAsync();
+        await viewModel.InitDataAsync();
     }
 
     /// <summary>
@@ -37,12 +44,18 @@ public partial class MainWindow : MetroWindow
     /// </summary>
     /// <param name="sender">The <see cref="MainWindow"/></param>
     /// <param name="e">The event arguments</param>
-    private void MainWindow_OnClosing(object? sender, CancelEventArgs e)
+    private async void MainWindow_OnClosing(object? sender, CancelEventArgs e)
     {
+        if (_isClosing)
+            return;
+
+        e.Cancel = true;
+        _isClosing = true;
+        
         if (DataContext is MainWindowViewModel viewModel)
-        {
-            viewModel.CloseViewModel();
-        }
+            await viewModel.CloseViewModelAsync();
+
+        Close();
     }
 
     /// <summary>

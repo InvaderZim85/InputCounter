@@ -4,12 +4,14 @@ using System.Runtime.InteropServices;
 using System.Windows.Input;
 using InputCounter.Common.Hook;
 
+using System.ComponentModel;
+
 namespace InputCounter.Hooks;
 
 /// <summary>
 /// Provides the global keyboard hook
 /// </summary>
-internal sealed class GlobalKeyboardHook
+internal sealed class GlobalKeyboardHook : IDisposable
 {
     private const int WH_KEYBOARD_LL = 13;
     private const int WM_KEYUP = 0x0101;
@@ -33,7 +35,8 @@ internal sealed class GlobalKeyboardHook
     public event EventHandler<KeyPressedArgs>? KeyPressed;
 
     private LowLevelKeyboardProc _proc;
-    private IntPtr _hookID = IntPtr.Zero;
+    private IntPtr _hookId = IntPtr.Zero;
+    private bool _disposed;
 
     public GlobalKeyboardHook()
     {
@@ -42,30 +45,50 @@ internal sealed class GlobalKeyboardHook
 
     public void Start()
     {
-        _hookID = SetHook(_proc);
+        ObjectDisposedException.ThrowIf(_disposed, this);
+        
+        _hookId = SetHook(_proc);
     }
 
     public void Stop()
     {
-        UnhookWindowsHookEx(_hookID);
+        if (_hookId == IntPtr.Zero)
+            return;
+        
+        UnhookWindowsHookEx(_hookId);
+        _hookId = IntPtr.Zero;
     }
 
     private IntPtr SetHook(LowLevelKeyboardProc proc)
     {
         using var curProcess = Process.GetCurrentProcess();
         using var curModule = curProcess.MainModule;
-        return SetWindowsHookEx(WH_KEYBOARD_LL, proc, GetModuleHandle(curModule!.ModuleName), 0);
+        
+        var hook = SetWindowsHookEx(WH_KEYBOARD_LL, proc, GetModuleHandle(curModule!.ModuleName), 0);
+        return hook == IntPtr.Zero 
+            ? throw new Win32Exception() 
+            : hook;
     }
 
     private IntPtr HookCallback(int nCode, IntPtr wParam, IntPtr lParam)
     {
-        if (nCode >= 0 && wParam == (IntPtr)WM_KEYUP || wParam == (IntPtr)WM_SYSKEYUP)
-        {
-            var vkCode = Marshal.ReadInt32(lParam);
+        if (nCode < 0 || wParam is not (WM_KEYUP or WM_SYSKEYUP)) 
+            return CallNextHookEx(_hookId, nCode, wParam, lParam);
+        
+        var vkCode = Marshal.ReadInt32(lParam);
 
-            KeyPressed?.Invoke(this, new KeyPressedArgs(KeyInterop.KeyFromVirtualKey(vkCode)));
-        }
+        KeyPressed?.Invoke(this, new KeyPressedArgs(KeyInterop.KeyFromVirtualKey(vkCode)));
 
-        return CallNextHookEx(_hookID, nCode, wParam, lParam);
+        return CallNextHookEx(_hookId, nCode, wParam, lParam);
+    }
+
+    /// <inheritdoc />
+    public void Dispose()
+    {
+        if (_disposed)
+            return;
+        
+        Stop();
+        _disposed = true;
     }
 }

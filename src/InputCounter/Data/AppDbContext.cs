@@ -1,12 +1,18 @@
-﻿using System;
-using System.IO;
-using System.Linq;
-using System.Threading.Tasks;
-using System.Windows.Input;
-using InputCounter.Common.Enums;
+﻿using InputCounter.Common.Enums;
 using InputCounter.Model;
 using InputCounter.Model.Stats;
+
 using Microsoft.EntityFrameworkCore;
+
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+using System.Windows.Input;
+
 using ZimLabs.CoreLib;
 
 namespace InputCounter.Data;
@@ -14,8 +20,13 @@ namespace InputCounter.Data;
 /// <summary>
 /// Provides the functions for the interaction with the "database"
 /// </summary>
-internal sealed class AppDbContext : DbContext
+public sealed class AppDbContext : DbContext
 {
+    /// <summary>
+    /// Indicates whether query tracking is disabled for the database context.
+    /// </summary>
+    private bool _disableTracking;
+
     #region DbSets
     /// <summary>
     /// Gets or sets the keyboard click count table
@@ -32,6 +43,21 @@ internal sealed class AppDbContext : DbContext
     /// </summary>
     public DbSet<MouseClickCountDbModel> MouseClickCount => Set<MouseClickCountDbModel>();
     #endregion
+
+    /// <summary>
+    /// Initializes a database context used to access input counter data.
+    /// </summary>
+    /// <param name="disableTracking">A value indicating whether query tracking should be disabled.</param>
+    public AppDbContext(bool disableTracking)
+    {
+        _disableTracking = disableTracking;
+    }
+
+    /// <summary>
+    /// Creates a new instance of the <see cref="AppDbContext"/>.
+    /// </summary>
+    /// <param name="options">The database context options.</param>
+    public AppDbContext(DbContextOptions<AppDbContext> options) : base(options) { }
 
     #region Keyboard
     /// <summary>
@@ -84,44 +110,69 @@ internal sealed class AppDbContext : DbContext
     }
 
     /// <summary>
-    /// Adds a new key
+    /// Adds multiple keys in a single batch.
     /// </summary>
-    /// <param name="key">The key which should be added</param>
-    /// <returns>The awaitable task</returns>
-    public async Task InsertKeyAsync(Key key)
+    /// <param name="keys">The keys which should be added.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The awaitable task.</returns>
+    public async Task InsertKeysAsync(IReadOnlyCollection<Key> keys, CancellationToken cancellationToken)
     {
-        // Update the key count
-        var countEntry = await KeyboardClickCount.FirstOrDefaultAsync(f => f.Day.Date == DateTime.Now.Date);
-        if (countEntry == null)
+        if (keys.Count == 0)
+            return;
+
+        var today = DateTime.Today;
+
+        // Update the daily keyboard count
+        var countEntry = await KeyboardClickCount
+            .FirstOrDefaultAsync(f => f.Day == today, cancellationToken)
+            .ConfigureAwait(false);
+
+        if (countEntry is null)
         {
-            await KeyboardClickCount.AddAsync(new KeyboardClickCountDbModel
+            KeyboardClickCount.Add(new KeyboardClickCountDbModel
             {
-                Day = DateTime.Now.Date,
-                Count = 1
+                Day = today,
+                Count = keys.Count
             });
         }
         else
-        {
-            countEntry.Count++;
-        }
-
-        // Update the key list
-        var keyEntry = await KeyboardKeyCount.FirstOrDefaultAsync(f => f.KeyCode == (int)key);
-        if (keyEntry == null)
-        {
-            await KeyboardKeyCount.AddAsync(new KeyboardKeyCountDbModel
+            countEntry.Count += keys.Count;
+        
+        // Update the key-specific counts
+        var groupedKeys = keys
+            .GroupBy(key => key)
+            .Select(group => new
             {
-                KeyCode = (int)key,
-                Key = key.ToString(),
-                Count = 1
-            });
-        }
-        else
+                group.Key,
+                KeyCode = (int)group.Key,
+                Count = group.Count()
+            })
+            .ToList();
+
+        var keyCodes = groupedKeys.Select(s => s.KeyCode).ToHashSet();
+
+        var existingKeyEntries = await KeyboardKeyCount
+            .Where(w => keyCodes.Contains(w.KeyCode))
+            .ToDictionaryAsync(entry => entry.KeyCode, cancellationToken)
+            .ConfigureAwait(false);
+
+        foreach (var groupedKey in groupedKeys)
         {
-            keyEntry.Count++;
+            if (!existingKeyEntries.TryGetValue(groupedKey.KeyCode, out var keyEntry))
+            {
+                KeyboardKeyCount.Add(new KeyboardKeyCountDbModel
+                {
+                    KeyCode = groupedKey.KeyCode,
+                    Key = groupedKey.Key.ToString(),
+                    Count = groupedKey.Count
+                });
+            }
+            else
+                keyEntry.Count += groupedKey.Count;
         }
 
-        await SaveChangesAsync();
+        await SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+
     }
     #endregion
 
@@ -175,33 +226,45 @@ internal sealed class AppDbContext : DbContext
         if (hasChanges)
             await SaveChangesAsync();
     }
-
+    
     /// <summary>
-    /// Adds a mouse message
+    /// Adds multiple mouse actions in a single batch.
     /// </summary>
-    /// <param name="message">The message</param>
-    /// <returns>The awaitable task</returns>
-    public async Task InsertMouseActionAsync(MouseActionType message)
+    /// <param name="messages">The mouse actions which should be added.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The awaitable task.</returns>
+    public async Task InsertMouseActionsAsync(IReadOnlyCollection<MouseActionType> messages, CancellationToken cancellationToken)
     {
-        var entry = await MouseClickCount.FirstOrDefaultAsync(f => f.Day.Date == DateTime.Now.Date);
+        if (messages.Count == 0)
+            return;
+
+        var today = DateTime.Today;
+
+        var leftCount = messages.Count(c => c == MouseActionType.LeftButtonDown);
+        var rightCount = messages.Count(c => c == MouseActionType.RightButtonDown);
+
+        if (leftCount == 0 && rightCount == 0)
+            return;
+
+        var entry = await MouseClickCount.FirstOrDefaultAsync(f => f.Day == today, cancellationToken)
+            .ConfigureAwait(false);
+
         if (entry == null)
         {
-            await MouseClickCount.AddAsync(new MouseClickCountDbModel
+            MouseClickCount.Add(new MouseClickCountDbModel
             {
-                Day = DateTime.Now.Date,
-                LeftCount = message == MouseActionType.LeftButtonDown ? 1 : 0,
-                RightCount = message == MouseActionType.RightButtonUp ? 1 : 0
+                Day = today,
+                LeftCount = leftCount,
+                RightCount = rightCount
             });
         }
         else
         {
-            if (message == MouseActionType.LeftButtonDown)
-                entry.LeftCount++;
-            else if (message == MouseActionType.RightButtonUp)
-                entry.RightCount++;
+            entry.LeftCount += leftCount;
+            entry.RightCount += rightCount;
         }
 
-        await SaveChangesAsync();
+        await SaveChangesAsync(cancellationToken).ConfigureAwait(false);
     }
     #endregion
 
@@ -251,7 +314,8 @@ internal sealed class AppDbContext : DbContext
             var minDate = await KeyboardClickCount.AsNoTracking().MinAsync(m => m.Day);
             var maxDate = await KeyboardClickCount.AsNoTracking().MaxAsync(m => m.Day);
             var dayRange = (maxDate - minDate).TotalDays + 1;
-            result.KeyboardStats.DateRange = $"{minDate:dd.MM.yyyy} - {maxDate:dd.MM.yyyy} - {dayRange:N0} day(s)";
+            result.KeyboardStats.DateRange = $"{minDate:dd.MM.yyyy} to {maxDate:dd.MM.yyyy}";
+            result.KeyboardStats.DayCount = $"{dayRange:N0} day(s)";
 
             var totalCount = await KeyboardClickCount.AsNoTracking().SumAsync(s => s.Count);
 
@@ -260,8 +324,9 @@ internal sealed class AppDbContext : DbContext
                 new KeyboardClickCountDbModel();
             var average = await KeyboardClickCount.AsNoTracking().AverageAsync(a => a.Count);
 
-            result.KeyboardStats.MaxCount = $"{maxEntry.Count:N0} - {maxEntry.Day:dd.MM.yyyy}";
-            result.KeyboardStats.AverageCount = average.ToString("N0");
+            result.KeyboardStats.MaxCount = maxEntry.Count.ToString("N0");
+            result.KeyboardStats.MaxCountDay = maxEntry.Day.ToString("dd.MM.yyyy");
+            result.KeyboardStats.AverageCount = average.ToString("N0", CultureInfo.InvariantCulture);
             result.KeyboardStats.TotalCount = totalCount.ToString("N0");
         }
 
@@ -284,25 +349,29 @@ internal sealed class AppDbContext : DbContext
             var minDate = tmpMouseClicks.Min(m => m.Day);
             var maxDate = tmpMouseClicks.Max(m => m.Day);
             var dayRange = (maxDate - minDate).TotalDays + 1;
-            result.MouseStats.DateRange = $"{minDate:dd.MM.yyyy} - {maxDate:dd.MM.yyyy} - {dayRange:N0} day(s)";
+            result.MouseStats.DateRange = $"{minDate:dd.MM.yyyy} to {maxDate:dd.MM.yyyy}";
+            result.MouseStats.DayCount = $"{dayRange:N0} day(s)";
 
             // Max values
             var maxEntryTotal = tmpMouseClicks.MaxBy(m => m.TotalCount) ?? new MouseClickCountDbModel();
             var maxEntryLeft = tmpMouseClicks.MaxBy(m => m.LeftCount) ?? new MouseClickCountDbModel();
             var maxEntryRight = tmpMouseClicks.MaxBy(m => m.RightCount) ?? new MouseClickCountDbModel();
 
-            result.MouseStats.MaxCount = $"{maxEntryTotal.TotalCount:N0} - {maxEntryTotal.Day:dd.MM.yyyy}";
-            result.MouseStats.MaxCountLeft = $"{maxEntryLeft.LeftCount:N0} - {maxEntryLeft.Day:dd.MM.yyyy}";
-            result.MouseStats.MaxCountRight = $"{maxEntryRight.RightCount:N0} - {maxEntryRight.Day:dd.MM.yyyy}";
+            result.MouseStats.MaxCount = maxEntryTotal.TotalCount.ToString("N0");
+            result.MouseStats.MaxCountDay = maxEntryTotal.Day.ToString("dd.MM.yyyy");
+            result.MouseStats.MaxCountLeft = maxEntryLeft.LeftCount.ToString("N0");
+            result.MouseStats.MaxCountLeftDay = maxEntryLeft.Day.ToString("dd.MM.yyyy");
+            result.MouseStats.MaxCountRight = maxEntryRight.RightCount.ToString("N0");
+            result.MouseStats.MaxCountRightDay = maxEntryRight.Day.ToString("dd.MM.yyyy");
 
             // Average values
             var averageTotal = tmpMouseClicks.Average(a => a.TotalCount);
             var averageLeft = tmpMouseClicks.Average(a => a.LeftCount);
             var averageRight = tmpMouseClicks.Average(a => a.RightCount);
 
-            result.MouseStats.AverageCount = averageTotal.ToString("N0");
-            result.MouseStats.AverageCountLeft = averageLeft.ToString("N0");
-            result.MouseStats.AverageCountRight = averageRight.ToString("N0");
+            result.MouseStats.AverageCount = averageTotal.ToString("N0", CultureInfo.InvariantCulture);
+            result.MouseStats.AverageCountLeft = averageLeft.ToString("N0", CultureInfo.InvariantCulture);
+            result.MouseStats.AverageCountRight = averageRight.ToString("N0", CultureInfo.InvariantCulture);
 
             // Total values
             var total = tmpMouseClicks.Sum(s => s.TotalCount);
@@ -324,7 +393,13 @@ internal sealed class AppDbContext : DbContext
     /// <param name="optionsBuilder">The options builder</param>
     protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
     {
+        if (optionsBuilder.IsConfigured)
+            return;
+        
         optionsBuilder.UseSqlite($"Data Source = {Path.Combine(Core.GetBaseDirPath(), "InputCountDatabase.db")}");
+
+        if (_disableTracking)
+            optionsBuilder.UseQueryTrackingBehavior(QueryTrackingBehavior.NoTracking);
     }
 
     /// <summary>
