@@ -5,8 +5,6 @@ using InputCounter.Hooks;
 using InputCounter.Model;
 using InputCounter.Model.Stats;
 
-using Microsoft.EntityFrameworkCore;
-
 using Serilog;
 
 using System;
@@ -60,6 +58,11 @@ internal sealed class DataManager : IDisposable
     private GlobalMouseHook? _mouseHook;
 
     #endregion
+    
+    /// <summary>
+    /// Creates database contexts.
+    /// </summary>
+    private readonly IAppDbContextFactory _dbContextFactory;
 
     /// <summary>
     /// The stats timer
@@ -144,12 +147,10 @@ internal sealed class DataManager : IDisposable
     /// <summary>
     /// Creates a new instance of the <see cref="DataManager"/>
     /// </summary>
-    public DataManager()
+    public DataManager(IAppDbContextFactory? dbContextFactor = null)
     {
-        // Create the database and upgrade it (if needed)
-        using var context = new AppDbContext();
-        context.Database.Migrate();
-
+        _dbContextFactory = dbContextFactor ?? new AppDbContextFactory();
+        
         _statsTimer.Elapsed += StatsTimerOnElapsed;
         
         _startDateKeyboard = DateTime.Now;
@@ -391,7 +392,7 @@ internal sealed class DataManager : IDisposable
             if (keys.Count == 0)
                 break;
 
-            await using var context = new AppDbContext();
+            await using var context = _dbContextFactory.CreateWithoutTracking();
             await context.InsertKeysAsync(keys, cancellationToken).ConfigureAwait(false);
         }
 
@@ -402,7 +403,7 @@ internal sealed class DataManager : IDisposable
             if (mouseActions.Count == 0)
                 break;
 
-            await using var context = new AppDbContext();
+            await using var context = _dbContextFactory.CreateWithoutTracking();
             await context.InsertMouseActionsAsync(mouseActions, cancellationToken).ConfigureAwait(false);
         }
     }
@@ -491,7 +492,7 @@ internal sealed class DataManager : IDisposable
 
                 if (keys.Count > 0)
                 {
-                    await using var context = new AppDbContext();
+                    await using var context = new AppDbContext(true);
                     await context.InsertKeysAsync(keys, cancellationToken).ConfigureAwait(false);
                 }
 
@@ -537,7 +538,7 @@ internal sealed class DataManager : IDisposable
 
                 if (mouseActions.Count > 0)
                 {
-                    await using var context = new AppDbContext();
+                    await using var context = new AppDbContext(true);
                     await context.InsertMouseActionsAsync(mouseActions, cancellationToken).ConfigureAwait(false);
                 }
 
@@ -579,7 +580,7 @@ internal sealed class DataManager : IDisposable
     /// <returns>The awaitable task</returns>
     public async Task LoadCountsAsync()
     {
-        await using var context = new AppDbContext();
+        await using var context = _dbContextFactory.CreateWithoutTracking();
 
         // Keyboard stats
         ClickCountValues.PreviousKeyboard = await context.LoadCountAsync(StatisticType.Keyboard, DateType.Yesterday);
@@ -600,7 +601,7 @@ internal sealed class DataManager : IDisposable
     /// <returns>The awaitable task</returns>
     public async Task LoadStatisticsAsync()
     {
-        await using var context = new AppDbContext();
+        await using var context = _dbContextFactory.CreateWithoutTracking();
         Statistics = await context.LoadStatisticsAsync();
 
         var statsHash = Statistics.GetHashCode();

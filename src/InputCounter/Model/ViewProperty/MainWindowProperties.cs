@@ -1,9 +1,6 @@
 ﻿using CommunityToolkit.Mvvm.ComponentModel;
 
 using InputCounter.Model.Stats;
-using InputCounter.Properties;
-
-using System.Windows;
 
 namespace InputCounter.Model.ViewProperty;
 
@@ -123,27 +120,6 @@ internal sealed partial class MainWindowProperties : ObservableObject
     /// </summary>
     [ObservableProperty]
     public partial bool AlwaysOnTop { get; set; }
-
-    /// <summary>
-    /// Occurs when the value of <see cref="AlwaysOnTop"/> was changed.
-    /// </summary>
-    /// <param name="value">The new value.</param>
-    partial void OnAlwaysOnTopChanged(bool value)
-    {
-        if (Application.Current.MainWindow == null)
-            return;
-
-        Application.Current.MainWindow.Topmost = value;
-        Settings.Default.AlwaysOnTop = value;
-        Settings.Default.Save();
-    }
+    
     #endregion
-
-    /// <summary>
-    /// Creates a new instance of the <see cref="MainWindowProperties"/>
-    /// </summary>
-    public MainWindowProperties()
-    {
-        AlwaysOnTop = Settings.Default.AlwaysOnTop;
-    }
 }

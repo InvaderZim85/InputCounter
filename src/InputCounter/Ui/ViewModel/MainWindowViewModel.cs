@@ -3,25 +3,35 @@ using CommunityToolkit.Mvvm.Input;
 
 using InputCounter.Business;
 using InputCounter.Common.Enums;
+using InputCounter.Common.Services;
 using InputCounter.Model.ViewProperty;
-using InputCounter.Ui.View;
 
 using System;
+using System.ComponentModel;
 using System.Reflection;
 using System.Threading.Tasks;
-using System.Windows;
 
 namespace InputCounter.Ui.ViewModel;
 
 /// <summary>
-/// Provides the logic for <see cref="MainWindow"/>
+/// Provides the logic for the main window.
 /// </summary>
 internal sealed partial class MainWindowViewModel : ViewModelBase, IDisposable
 {
     /// <summary>
     /// The instance for the interaction with the data
     /// </summary>
-    private readonly DataManager _dataManager = new();
+    private readonly DataManager _dataManager;
+
+    /// <summary>
+    /// Provides access to persist application settings.
+    /// </summary>
+    private readonly ISettingsService _settingsService;
+
+    /// <summary>
+    /// Provides methods for opening dialogs.
+    /// </summary>
+    private readonly IDialogService _dialogService;
 
     // /// <summary>
     // /// Gets or sets the properties which are used by the <see cref="MainWindow"/>
@@ -39,19 +49,47 @@ internal sealed partial class MainWindowViewModel : ViewModelBase, IDisposable
     {
         RunOnUiThread(() =>
         {
-            if (ViewProperties.AlwaysOnTop && Application.Current.MainWindow != null)
-                Application.Current.MainWindow.Topmost = false;
+            var restoreAlwaysOnTop = ViewProperties.AlwaysOnTop;
 
-            var dialog = new DataWindow { Owner = Application.Current.MainWindow };
-            dialog.ShowDialog();
+            if (restoreAlwaysOnTop)
+                ViewProperties.AlwaysOnTop = false;
 
-            if (ViewProperties.AlwaysOnTop && Application.Current.MainWindow != null)
-                Application.Current.MainWindow.Topmost = true;
+            try
+            {
+                _dialogService.ShowDataWindow();
+            }
+            finally
+            {
+                if (restoreAlwaysOnTop)
+                    ViewProperties.AlwaysOnTop = true;
+            }
         });
-
     }
+
+
     #endregion
 
+    /// <summary>
+    /// Creates a new instance of the <see cref="MainWindowViewModel"/>.
+    /// </summary>
+    public MainWindowViewModel() : this(new DataManager(), new SettingsService(), new DialogService()) { }
+
+    /// <summary>
+    /// Creates a new instance of the <see cref="MainWindowViewModel"/>.
+    /// </summary>
+    /// <param name="dataManager">The data manager.</param>
+    /// <param name="settingsService">The settings service.</param>
+    /// <param name="dialogService">The dialog service.</param>
+    internal MainWindowViewModel(
+        DataManager dataManager,
+        ISettingsService settingsService,
+        IDialogService dialogService)
+    {
+        _dataManager = dataManager;
+        _settingsService = settingsService;
+        _dialogService = dialogService;
+    }
+    
     /// <summary>
     /// Init the view model
     /// </summary>
@@ -60,6 +98,8 @@ internal sealed partial class MainWindowViewModel : ViewModelBase, IDisposable
     {
         try
         {
+            ViewProperties.PropertyChanged += ViewPropertiesOnPropertyChanged;
+            ViewProperties.AlwaysOnTop = _settingsService.AlwaysOnTop;
             ViewProperties.WindowHeader = $"Input Counter - v{Assembly.GetExecutingAssembly().GetName().Version}";
 
             // Add the events
@@ -76,6 +116,21 @@ internal sealed partial class MainWindowViewModel : ViewModelBase, IDisposable
             await ShowErrorAsync(ex);
         }
     }
+
+    /// <summary>
+    /// Handles changes of the view properties.
+    /// </summary>
+    /// <param name="sender">The event sender.</param>
+    /// <param name="e">The event arguments.</param>
+    private void ViewPropertiesOnPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName != nameof(MainWindowProperties.AlwaysOnTop))
+            return;
+
+        _settingsService.AlwaysOnTop = ViewProperties.AlwaysOnTop;
+        _settingsService.Save();
+    }
+
 
     /// <summary>
     /// Handles updated statistics notifications and refreshes the displayed statistics on the UI thread.
@@ -228,6 +283,8 @@ internal sealed partial class MainWindowViewModel : ViewModelBase, IDisposable
         if (_disposed)
             return;
 
+        ViewProperties.PropertyChanged -= ViewPropertiesOnPropertyChanged;
+        
         _dataManager.KeyboardClicked -= OnDataManagerOnKeyboardClicked;
         _dataManager.MouseClicked -= OnDataManagerOnMouseClicked;
         _dataManager.StatsUpdated -= OnDataManagerOnStatsUpdated;
@@ -245,6 +302,8 @@ internal sealed partial class MainWindowViewModel : ViewModelBase, IDisposable
         if (_disposed)
             return;
 
+        ViewProperties.PropertyChanged -= ViewPropertiesOnPropertyChanged;
+        
         _dataManager.KeyboardClicked -= OnDataManagerOnKeyboardClicked;
         _dataManager.MouseClicked -= OnDataManagerOnMouseClicked;
         _dataManager.StatsUpdated -= OnDataManagerOnStatsUpdated;

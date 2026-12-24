@@ -17,6 +17,7 @@
     Closing="MainWindow_OnClosing"
     Loaded="MainWindow_OnLoaded"
     TitleCharacterCasing="Normal"
+    Topmost="{Binding ViewProperties.AlwaysOnTop}"
     WindowStartupLocation="CenterScreen"
     mc:Ignorable="d">
     <Window.DataContext>

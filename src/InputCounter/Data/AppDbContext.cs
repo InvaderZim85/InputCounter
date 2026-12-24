@@ -19,7 +19,8 @@ namespace InputCounter.Data;
 /// <summary>
 /// Provides the functions for the interaction with the "database"
 /// </summary>
-internal sealed class AppDbContext : DbContext
+/// <param name="disableTracking"><see langword="true"/> to disable the tracking, otherwise <see langword="false"/>.</param>
+internal sealed class AppDbContext(bool disableTracking = false) : DbContext
 {
     #region DbSets
     /// <summary>
@@ -446,6 +447,9 @@ internal sealed class AppDbContext : DbContext
     protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
     {
         optionsBuilder.UseSqlite($"Data Source = {Path.Combine(Core.GetBaseDirPath(), "InputCountDatabase.db")}");
+
+        if (disableTracking)
+            optionsBuilder.UseQueryTrackingBehavior(QueryTrackingBehavior.NoTracking);
     }
 
     /// <summary>
