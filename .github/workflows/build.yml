@@ -40,15 +40,15 @@ jobs:
           dotnet-version: '11.0.x'
 
       - name: Restore
-        run: dotnet restore MsSql.Mimic.slnx
+        run: dotnet restore InputCounter.slnx
 
       - name: Build
-        run: dotnet build MsSql.Mimic.slnx --configuration Release --no-restore
+        run: dotnet build InputCounter.slnx --configuration Release --no-restore
 
       # Same publish as build.ps1 (single file, win-x64) - finds publish-only errors
       - name: Publish
         run: >
-          dotnet publish MsSql.Mimic/MsSql.Mimic.csproj
+          dotnet publish InputCounter/InputCounter.csproj
           --configuration Release
           --runtime win-x64
           --self-contained false

@@ -1,4 +1,7 @@
 <Solution>
+  <Folder Name="/SolutionItems/">
+    <File Path="../.github/workflows/build.yml" />
+  </Folder>
   <Project Path="InputCounter.Tests/InputCounter.Tests.csproj" />
   <Project Path="InputCounter/InputCounter.csproj" />
 </Solution>
