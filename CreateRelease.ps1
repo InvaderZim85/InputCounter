@@ -63,7 +63,6 @@ function New-VersionNumber {
 # ===========================
 
 $projectFile = "src\InputCounter\InputCounter.csproj"
-$solutionFile = "src\InputCounter.sln"
 $dotnet = "C:\Program Files\dotnet\dotnet.exe"
 
 $publishOutput = Join-Path $PSScriptRoot "artifacts\publish\InputCounter"
@@ -98,7 +97,7 @@ try {
 
     & $dotnet publish $resolvedProjectFile `
         --configuration Release `
-        --framework net11.0-windows7.0 `
+        --framework net11.0-windows `
         --runtime win-x64 `
         --self-contained false `
         -p:PublishDir="$publishOutput" `
