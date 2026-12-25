@@ -1,11 +1,11 @@
 ﻿using InputCounter.Common;
-
-using System.ComponentModel;
-using System.Windows;
 using InputCounter.Ui.Controls;
 using InputCounter.Ui.ViewModel;
 
 using Serilog;
+
+using System.ComponentModel;
+using System.Windows;
 
 namespace InputCounter.Ui.View;
 
@@ -67,16 +67,6 @@ public partial class MainWindow : TerminalWindow
         if (DataContext is MainWindowViewModel viewModel)
             await viewModel.CloseViewModelAsync();
 
-        Close();
-    }
-
-    /// <summary>
-    /// Occurs when the user hits the close button
-    /// </summary>
-    /// <param name="sender">The close button</param>
-    /// <param name="e">The event arguments</param>
-    private void ButtonClose_Click(object sender, RoutedEventArgs e)
-    {
         Close();
     }
 }

@@ -21,6 +21,11 @@ namespace InputCounter.Ui.ViewModel;
 internal sealed partial class MainWindowViewModel : ViewModelBase, IDisposable
 {
     /// <summary>
+    /// Occurs when the user wants to close the window via the command line.
+    /// </summary>
+    public event EventHandler? CloseRequested;
+    
+    /// <summary>
     /// The instance for the interaction with the data
     /// </summary>
     private readonly DataManager _dataManager;
@@ -62,10 +67,107 @@ internal sealed partial class MainWindowViewModel : ViewModelBase, IDisposable
     public MainWindowProperties ViewProperties { get; } = new();
     
     /// <summary>
-    /// Occurs when the user wants to close the window via the command line.
+    /// Creates a new instance of the <see cref="MainWindowViewModel"/>.
     /// </summary>
-    public event EventHandler? CloseRequested;
+    public MainWindowViewModel() : this(new DataManager(), new SettingsService(), new DialogService(), new ThemeService()) { }
 
+    /// <summary>
+    /// Creates a new instance of the <see cref="MainWindowViewModel"/>.
+    /// </summary>
+    /// <param name="dataManager">The data manager.</param>
+    /// <param name="settingsService">The settings service.</param>
+    /// <param name="dialogService">The dialog service.</param>
+    /// <param name="themeService">The theme service.</param>
+    internal MainWindowViewModel(
+        DataManager dataManager,
+        ISettingsService settingsService,
+        IDialogService dialogService,
+        IThemeService themeService)
+    {
+        _dataManager = dataManager;
+        _settingsService = settingsService;
+        _dialogService = dialogService;
+        _themeService = themeService;
+    }
+    
+    /// <summary>
+    /// Init the view model
+    /// </summary>
+    /// <returns>The awaitable task.</returns>
+    public async Task InitViewModelAsync()
+    {
+        try
+        {
+            ViewProperties.PropertyChanged += ViewPropertiesOnPropertyChanged;
+            ViewProperties.AlwaysOnTop = _settingsService.AlwaysOnTop;
+            ViewProperties.Version = Helper.GetVersion();
+            ViewProperties.WindowHeader = $"Input Counter - {ViewProperties.Version}";
+
+            // Add the clock event
+            _clockTimer.Tick += OnClockTimerOnTick;
+            _clockTimer.Start();
+            
+            // Add the info timer event
+            _infoTimer.Tick += OnInfoTimerOnTick;
+            
+            // Add the events
+            _dataManager.KeyboardClicked += OnDataManagerOnKeyboardClicked;
+            _dataManager.MouseClicked += OnDataManagerOnMouseClicked;
+            _dataManager.StatsUpdated += OnDataManagerOnStatsUpdated;
+
+            _dataManager.Start();
+        }
+        catch (Exception ex)
+        {
+            await ShowErrorAsync(ex);
+        }
+    }
+
+    /// <summary>
+    /// Updates the displayed clock text when the clock timer raises a tick event.
+    /// </summary>
+    /// <param name="_">The source of the timer tick event.</param>
+    /// <param name="eventArgs">The event data associated with the timer tick.</param>
+    private void OnClockTimerOnTick(object? _, EventArgs eventArgs)
+    {
+        ViewProperties.ClockText = DateTime.Now.ToString("HH:mm:ss", CultureInfo.InvariantCulture);
+    }
+
+    /// <summary>
+    /// Displays an informational message and restarts the timer that controls how long it remains visible.
+    /// </summary>
+    /// <param name="message">The informational message to display.</param>
+    private void ShowInfoMessage(string message)
+    {
+        ViewProperties.InfoMessage = message;
+        
+        // Stop the timer if it's running and restart it
+        _infoTimer.Stop();
+        _infoTimer.Start();
+    }
+    
+    /// <summary>
+    /// Handles the information timer tick by clearing the displayed information message and stopping the timer.
+    /// </summary>
+    /// <param name="_">The source of the timer tick event.</param>
+    /// <param name="eventArgs">The event data for the timer tick.</param>
+    private void OnInfoTimerOnTick(object? _, EventArgs eventArgs)
+    {
+        ViewProperties.InfoMessage = string.Empty;
+        
+        _infoTimer.Stop();
+    }
+
+    /// <summary>
+    /// Displays a shutdown message and raises the close request event.
+    /// </summary>
+    private void RaiseCloseEvent()
+    {
+        ShowInfoMessage("Shutdown initiated...");
+        
+        CloseRequested?.Invoke(this, EventArgs.Empty);
+    }
+    
     #region Commands
 
     /// <summary>
@@ -92,7 +194,7 @@ internal sealed partial class MainWindowViewModel : ViewModelBase, IDisposable
                 ShowData();
                 break;
             case "close":
-                CloseRequested?.Invoke(this, EventArgs.Empty);
+                RaiseCloseEvent();
                 break;
             case "info":
                 ShowInfo();
@@ -200,99 +302,16 @@ internal sealed partial class MainWindowViewModel : ViewModelBase, IDisposable
         });        
     }
 
+    /// <summary>
+    /// Requests the main window to close.
+    /// </summary>
+    [RelayCommand]
+    private void Close()
+    {
+        RaiseCloseEvent();
+    }
+
     #endregion
-
-    /// <summary>
-    /// Creates a new instance of the <see cref="MainWindowViewModel"/>.
-    /// </summary>
-    public MainWindowViewModel() : this(new DataManager(), new SettingsService(), new DialogService(), new ThemeService()) { }
-
-    /// <summary>
-    /// Creates a new instance of the <see cref="MainWindowViewModel"/>.
-    /// </summary>
-    /// <param name="dataManager">The data manager.</param>
-    /// <param name="settingsService">The settings service.</param>
-    /// <param name="dialogService">The dialog service.</param>
-    /// <param name="themeService">The theme service.</param>
-    internal MainWindowViewModel(
-        DataManager dataManager,
-        ISettingsService settingsService,
-        IDialogService dialogService,
-        IThemeService themeService)
-    {
-        _dataManager = dataManager;
-        _settingsService = settingsService;
-        _dialogService = dialogService;
-        _themeService = themeService;
-    }
-    
-    /// <summary>
-    /// Init the view model
-    /// </summary>
-    /// <returns>The awaitable task.</returns>
-    public async Task InitViewModelAsync()
-    {
-        try
-        {
-            ViewProperties.PropertyChanged += ViewPropertiesOnPropertyChanged;
-            ViewProperties.AlwaysOnTop = _settingsService.AlwaysOnTop;
-            ViewProperties.Version = Helper.GetVersion();
-            ViewProperties.WindowHeader = $"Input Counter - {ViewProperties.Version}";
-
-            // Add the clock event
-            _clockTimer.Tick += OnClockTimerOnTick;
-            _clockTimer.Start();
-            
-            // Add the info timer event
-            _infoTimer.Tick += OnInfoTimerOnTick;
-            
-            // Add the events
-            _dataManager.KeyboardClicked += OnDataManagerOnKeyboardClicked;
-            _dataManager.MouseClicked += OnDataManagerOnMouseClicked;
-            _dataManager.StatsUpdated += OnDataManagerOnStatsUpdated;
-
-            _dataManager.Start();
-        }
-        catch (Exception ex)
-        {
-            await ShowErrorAsync(ex);
-        }
-    }
-
-    /// <summary>
-    /// Updates the displayed clock text when the clock timer raises a tick event.
-    /// </summary>
-    /// <param name="_">The source of the timer tick event.</param>
-    /// <param name="eventArgs">The event data associated with the timer tick.</param>
-    private void OnClockTimerOnTick(object? _, EventArgs eventArgs)
-    {
-        ViewProperties.ClockText = DateTime.Now.ToString("HH:mm:ss", CultureInfo.InvariantCulture);
-    }
-
-    /// <summary>
-    /// Displays an informational message and restarts the timer that controls how long it remains visible.
-    /// </summary>
-    /// <param name="message">The informational message to display.</param>
-    private void ShowInfoMessage(string message)
-    {
-        ViewProperties.InfoMessage = message;
-        
-        // Stop the timer if it's running and restart it
-        _infoTimer.Stop();
-        _infoTimer.Start();
-    }
-    
-    /// <summary>
-    /// Handles the information timer tick by clearing the displayed information message and stopping the timer.
-    /// </summary>
-    /// <param name="_">The source of the timer tick event.</param>
-    /// <param name="eventArgs">The event data for the timer tick.</param>
-    private void OnInfoTimerOnTick(object? _, EventArgs eventArgs)
-    {
-        ViewProperties.InfoMessage = string.Empty;
-        
-        _infoTimer.Stop();
-    }
 
     /// <summary>
     /// Handles changes of the view properties.

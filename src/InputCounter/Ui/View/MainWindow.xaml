@@ -437,7 +437,7 @@
                     DockPanel.Dock="Left"
                     IsChecked="{Binding ViewProperties.AlwaysOnTop}" />
                 <Button
-                    Click="ButtonClose_Click"
+                    Command="{Binding CloseCommand}"
                     Content="Close"
                     DockPanel.Dock="Right" />
                 <Button

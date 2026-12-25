@@ -34,6 +34,34 @@ I use Windows Defender and have had no problems so far
 
 ![DataWindow](images/details_003.png)
 
+## Themes
+
+The program offers three themes:
+
+**Amber (default)**
+
+![Default](images/main.png)
+
+**Green**
+
+![Green](images/main_green.png)
+
+**Red**
+
+![Red](images/main_red.png)
+
+**Switch themes**
+
+To change a theme use the *input*:
+
+![Input](images/input.png)
+
+and enter one of the following commands:
+
+- `color amber`
+- `color green`
+- `color red`
+
 ## Import data from KeyCount
 
 If you've used the old [KeyCount](https://github.com/InvaderZim85/KeyCount) tool you can import your old data. There are two possible ways:
