@@ -142,7 +142,9 @@ internal sealed partial class MainWindowViewModel : ViewModelBase, IDisposable
 
         SetStatus($"Color: {theme}");
             
-        ShowInfoMessage($"Theme changed to \"{name}\"");
+        ShowInfoMessage(theme == TerminalTheme.Doom
+            ? "You were not supposed to find this."
+            : $"Theme changed to \"{name}\"");
     }
 
     /// <summary>

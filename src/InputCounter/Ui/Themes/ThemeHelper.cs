@@ -23,7 +23,7 @@ internal static class ThemeHelper
     private static readonly Dictionary<string, TerminalTheme> Themes = new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>
-    /// Gets the names of all terminal themes supported by the application.
+    /// Gets the names of all terminal themes supported by the application, except for the hidden ones (easter egg).
     /// </summary>
     /// <remarks>
     /// Initializes the theme lookup on first access if needed, then returns the theme names ordered ordinally and separated by commas.
@@ -35,7 +35,10 @@ internal static class ThemeHelper
             if (Themes.Count == 0)
                 InitThemeDictionary();
 
-            return string.Join(", ", Themes.Select(entry => entry.Key).OrderBy(theme => theme, StringComparer.Ordinal));
+            return string.Join(", ", Themes
+                .Where(entry => entry.Value != TerminalTheme.Doom)
+                .Select(entry => entry.Key)
+                .OrderBy(theme => theme, StringComparer.Ordinal));
         }
     }
 

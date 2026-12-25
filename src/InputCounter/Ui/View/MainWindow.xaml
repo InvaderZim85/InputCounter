@@ -26,15 +26,16 @@
             <RowDefinition Height="40" />
         </Grid.RowDefinitions>
 
-        <!--  Logo in the background. Only visible in one theme, see PaletteDictionary  -->
+        <!--  Logo in the background. Every theme has its own logo, see LogoFactory  -->
         <Rectangle
             Grid.Row="0"
             Width="340"
-            Height="340"
+            Height="360"
             HorizontalAlignment="Center"
             VerticalAlignment="Center"
             Fill="{DynamicResource Terminal.Brush.Logo}"
-            IsHitTestVisible="False" />
+            IsHitTestVisible="False"
+            RenderOptions.BitmapScalingMode="HighQuality" />
 
         <StackPanel Grid.Row="0" Margin="17,10,17,0">
             <Grid ColumnDefinitions="*,Auto">

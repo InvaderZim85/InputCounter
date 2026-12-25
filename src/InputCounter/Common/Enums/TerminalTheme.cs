@@ -18,5 +18,10 @@ public enum TerminalTheme
     /// <summary>
     /// Red
     /// </summary>
-    Red
+    Red,
+
+    /// <summary>
+    /// Red with a special logo (easter egg, not listed in the available colors)
+    /// </summary>
+    Doom
 }
