@@ -26,13 +26,23 @@
             <RowDefinition Height="40" />
         </Grid.RowDefinitions>
 
+        <!--  Logo in the background. Only visible in one theme, see PaletteDictionary  -->
+        <Rectangle
+            Grid.Row="0"
+            Width="340"
+            Height="340"
+            HorizontalAlignment="Center"
+            VerticalAlignment="Center"
+            Fill="{DynamicResource Terminal.Brush.Logo}"
+            IsHitTestVisible="False" />
+
         <StackPanel Grid.Row="0" Margin="17,10,17,0">
             <Grid ColumnDefinitions="*,Auto">
                 <TextBlock
                     Grid.Column="0"
                     Height="17"
                     Margin="0,0,0,4">
-                    <Run Foreground="{StaticResource Terminal.Brush.InkDim}" Text="C:\&gt;" /><Run Text=" inputcounter today" />
+                    <Run Foreground="{DynamicResource Terminal.Brush.InkDim}" Text="C:\&gt;" /><Run Text=" inputcounter today" />
                 </TextBlock>
 
                 <TextBlock
@@ -123,21 +133,21 @@
                     Height="1"
                     Margin="203,0,0,0"
                     VerticalAlignment="Bottom"
-                    Fill="{StaticResource Terminal.Brush.Ink}" />
+                    Fill="{DynamicResource Terminal.Brush.Ink}" />
                 <Polygon
                     HorizontalAlignment="Left"
-                    Fill="{StaticResource Terminal.Brush.Hazard}"
+                    Fill="{DynamicResource Terminal.Brush.Hazard}"
                     Points="0,0 210,0 202,8 0,8" />
                 <Rectangle
                     Width="34"
                     Height="3"
                     HorizontalAlignment="Right"
                     VerticalAlignment="Bottom"
-                    Fill="{StaticResource Terminal.Brush.Ink}" />
+                    Fill="{DynamicResource Terminal.Brush.Ink}" />
             </Grid>
 
             <TextBlock Height="17" Margin="0,0,0,5">
-                <Run Foreground="{StaticResource Terminal.Brush.InkDim}" Text="C:\&gt;" /><Run Text=" inputcounter stats" />
+                <Run Foreground="{DynamicResource Terminal.Brush.InkDim}" Text="C:\&gt;" /><Run Text=" inputcounter stats" />
             </TextBlock>
 
             <Grid>
@@ -380,10 +390,10 @@
                             </Style.Triggers>
                         </Style>
                     </Grid.Style>
-                    <Path Data="M 7,0 L 14,12 L 0,12 Z" Fill="{StaticResource Terminal.Brush.Ink}" />
+                    <Path Data="M 7,0 L 14,12 L 0,12 Z" Fill="{DynamicResource Terminal.Brush.Ink}" />
                     <Path
                         Data="M 7,4 V 8 M 7,9.5 V 11"
-                        Stroke="{StaticResource Terminal.Brush.Background}"
+                        Stroke="{DynamicResource Terminal.Brush.Background}"
                         StrokeThickness="1.5" />
                 </Grid>
 
@@ -417,7 +427,7 @@
         <!--  Footer  -->
         <Border
             Grid.Row="1"
-            BorderBrush="{StaticResource Terminal.Brush.Ink}"
+            BorderBrush="{DynamicResource Terminal.Brush.Ink}"
             BorderThickness="0,1,0,0">
             <DockPanel Margin="17,0" LastChildFill="False">
                 <CheckBox
@@ -436,5 +446,11 @@
                     DockPanel.Dock="Right" />
             </DockPanel>
         </Border>
+
+        <TextBlock
+            Grid.Row="1"
+            HorizontalAlignment="Center"
+            Style="{StaticResource Terminal.Text}"
+            Text="{Binding ViewProperties.InfoMessage}" />
     </Grid>
 </controls:TerminalWindow>

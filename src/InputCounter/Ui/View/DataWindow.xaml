@@ -135,7 +135,7 @@
 
         <Border
             Grid.Row="1"
-            BorderBrush="{StaticResource Terminal.Brush.Ink}"
+            BorderBrush="{DynamicResource Terminal.Brush.Ink}"
             BorderThickness="0,1,0,0">
             <Button
                 Margin="17,0"

@@ -1,11 +1,11 @@
-﻿using CommunityToolkit.Mvvm.ComponentModel;
-using CommunityToolkit.Mvvm.Input;
+﻿using CommunityToolkit.Mvvm.Input;
 
 using InputCounter.Business;
 using InputCounter.Common;
 using InputCounter.Common.Enums;
 using InputCounter.Common.Services;
 using InputCounter.Model.ViewProperty;
+using InputCounter.Ui.Themes;
 
 using System;
 using System.ComponentModel;
@@ -36,6 +36,11 @@ internal sealed partial class MainWindowViewModel : ViewModelBase, IDisposable
     private readonly IDialogService _dialogService;
 
     /// <summary>
+    /// Provides methods for changing the color theme.
+    /// </summary>
+    private readonly IThemeService _themeService;
+
+    /// <summary>
     /// The timer that updates the clock-related view state at regular intervals.
     /// </summary>
     private readonly DispatcherTimer _clockTimer = new()
@@ -43,11 +48,18 @@ internal sealed partial class MainWindowViewModel : ViewModelBase, IDisposable
         Interval = TimeSpan.FromSeconds(1)
     };
 
+    /// <summary>
+    /// The timer that controls the display duration of informational messages.
+    /// </summary>
+    private readonly DispatcherTimer _infoTimer = new()
+    {
+        Interval = TimeSpan.FromSeconds(5)
+    };
+
     // /// <summary>
     // /// Gets or sets the properties which are used by the <see cref="MainWindow"/>
     // /// </summary>
-    [ObservableProperty]
-    public partial MainWindowProperties ViewProperties { get; private set; } = new();
+    public MainWindowProperties ViewProperties { get; } = new();
     
     /// <summary>
     /// Occurs when the user wants to close the window via the command line.
@@ -70,7 +82,7 @@ internal sealed partial class MainWindowViewModel : ViewModelBase, IDisposable
             case "":
                 break;
             case "help":
-                SetStatus("Commands: top, data, close, info, help");
+                SetStatus("Commands: top, data, color, info, close, help");
                 break;
             case "top":
                 ViewProperties.AlwaysOnTop = !ViewProperties.AlwaysOnTop;
@@ -85,10 +97,52 @@ internal sealed partial class MainWindowViewModel : ViewModelBase, IDisposable
             case "info":
                 ShowInfo();
                 break;
+            case var command when command == "color" || command.StartsWith("color ", StringComparison.Ordinal):
+                ChangeColor(command["color".Length..].Trim());
+                break;
+            case "42":
+                ShowInfoMessage("Don't panic!");
+                break;
+            case "69":
+                ShowInfoMessage("Nice!");
+                break;
+            case "420":
+                ShowInfoMessage("Peace bro!");
+                break;
             default:
                 SetStatus($"Unknown command \"{input}\". Type help for commands.", true);
                 break;
         }
+    }
+
+    /// <summary>
+    /// Changes the color theme and saves it. Shows the available colors when no color was specified.
+    /// </summary>
+    /// <param name="name">The name of the color.</param>
+    private void ChangeColor(string name)
+    {
+        var available = ThemeHelper.AvailableThemes;
+
+        if (string.IsNullOrEmpty(name))
+        {
+            SetStatus($"Color: {_settingsService.Theme}. Available: {available}. Example: color green");
+            return;
+        }
+
+        if (!ThemeHelper.TryGetTheme(name, out var theme))
+        {
+            SetStatus($"Unknown color \"{name}\". Available: {available}", true);
+            ShowInfoMessage($"Unknown color \"{name}\"");
+            return;
+        }
+        
+        _themeService.Apply(theme);
+        _settingsService.Theme = theme;
+        _settingsService.Save();
+
+        SetStatus($"Color: {theme}");
+            
+        ShowInfoMessage($"Theme changed to \"{name}\"");
     }
 
     /// <summary>
@@ -106,6 +160,8 @@ internal sealed partial class MainWindowViewModel : ViewModelBase, IDisposable
 
             try
             {
+                ShowInfoMessage("Data window opened.");
+                
                 _dialogService.ShowDataWindow();
             }
             finally
@@ -130,6 +186,8 @@ internal sealed partial class MainWindowViewModel : ViewModelBase, IDisposable
 
             try
             {
+                ShowInfoMessage("Info window opened.");
+                
                 _dialogService.ShowInfoWindow();
             }
             finally
@@ -145,7 +203,7 @@ internal sealed partial class MainWindowViewModel : ViewModelBase, IDisposable
     /// <summary>
     /// Creates a new instance of the <see cref="MainWindowViewModel"/>.
     /// </summary>
-    public MainWindowViewModel() : this(new DataManager(), new SettingsService(), new DialogService()) { }
+    public MainWindowViewModel() : this(new DataManager(), new SettingsService(), new DialogService(), new ThemeService()) { }
 
     /// <summary>
     /// Creates a new instance of the <see cref="MainWindowViewModel"/>.
@@ -153,14 +211,17 @@ internal sealed partial class MainWindowViewModel : ViewModelBase, IDisposable
     /// <param name="dataManager">The data manager.</param>
     /// <param name="settingsService">The settings service.</param>
     /// <param name="dialogService">The dialog service.</param>
+    /// <param name="themeService">The theme service.</param>
     internal MainWindowViewModel(
         DataManager dataManager,
         ISettingsService settingsService,
-        IDialogService dialogService)
+        IDialogService dialogService,
+        IThemeService themeService)
     {
         _dataManager = dataManager;
         _settingsService = settingsService;
         _dialogService = dialogService;
+        _themeService = themeService;
     }
     
     /// <summary>
@@ -180,6 +241,9 @@ internal sealed partial class MainWindowViewModel : ViewModelBase, IDisposable
             _clockTimer.Tick += OnClockTimerOnTick;
             _clockTimer.Start();
             
+            // Add the info timer event
+            _infoTimer.Tick += OnInfoTimerOnTick;
+            
             // Add the events
             _dataManager.KeyboardClicked += OnDataManagerOnKeyboardClicked;
             _dataManager.MouseClicked += OnDataManagerOnMouseClicked;
@@ -196,11 +260,36 @@ internal sealed partial class MainWindowViewModel : ViewModelBase, IDisposable
     /// <summary>
     /// Updates the displayed clock text when the clock timer raises a tick event.
     /// </summary>
-    /// <param name="o">The source of the timer tick event.</param>
+    /// <param name="_">The source of the timer tick event.</param>
     /// <param name="eventArgs">The event data associated with the timer tick.</param>
-    private void OnClockTimerOnTick(object? o, EventArgs eventArgs)
+    private void OnClockTimerOnTick(object? _, EventArgs eventArgs)
     {
         ViewProperties.ClockText = DateTime.Now.ToString("HH:mm:ss", CultureInfo.InvariantCulture);
+    }
+
+    /// <summary>
+    /// Displays an informational message and restarts the timer that controls how long it remains visible.
+    /// </summary>
+    /// <param name="message">The informational message to display.</param>
+    private void ShowInfoMessage(string message)
+    {
+        ViewProperties.InfoMessage = message;
+        
+        // Stop the timer if it's running and restart it
+        _infoTimer.Stop();
+        _infoTimer.Start();
+    }
+    
+    /// <summary>
+    /// Handles the information timer tick by clearing the displayed information message and stopping the timer.
+    /// </summary>
+    /// <param name="_">The source of the timer tick event.</param>
+    /// <param name="eventArgs">The event data for the timer tick.</param>
+    private void OnInfoTimerOnTick(object? _, EventArgs eventArgs)
+    {
+        ViewProperties.InfoMessage = string.Empty;
+        
+        _infoTimer.Stop();
     }
 
     /// <summary>
@@ -359,14 +448,6 @@ internal sealed partial class MainWindowViewModel : ViewModelBase, IDisposable
     }
 
     /// <summary>
-    /// Occurs when the view model will be closed
-    /// </summary>
-    public void CloseViewModel()
-    {
-        Dispose();
-    }
-
-    /// <summary>
     /// Indicates whether the view model has already been disposed.
     /// </summary>
     private bool _disposed;
@@ -382,6 +463,9 @@ internal sealed partial class MainWindowViewModel : ViewModelBase, IDisposable
 
         _clockTimer.Stop();
         _clockTimer.Tick -= OnClockTimerOnTick;
+        
+        _infoTimer.Stop();
+        _infoTimer.Tick -= OnInfoTimerOnTick;
         
         ViewProperties.PropertyChanged -= ViewPropertiesOnPropertyChanged;
 
@@ -404,6 +488,9 @@ internal sealed partial class MainWindowViewModel : ViewModelBase, IDisposable
 
         _clockTimer.Stop();
         _clockTimer.Tick -= OnClockTimerOnTick;
+        
+        _infoTimer.Stop();
+        _infoTimer.Tick -= OnInfoTimerOnTick;
         
         ViewProperties.PropertyChanged -= ViewPropertiesOnPropertyChanged;
         

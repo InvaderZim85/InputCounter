@@ -5,73 +5,12 @@
 
     <!--
         The "terminal" theme of the application.
-        To change the color of the theme, adjust the colors in the following block.
-        Alternatives for "Ink": #6CF2A0 (phosphor green), #E6ECEF (cold white)
+        The brushes (Terminal.Brush.*) are provided by the PaletteDictionary, so that the color can be changed at runtime.
+        Always use "DynamicResource" for these brushes, otherwise the element keeps its old color.
     -->
-    <Color x:Key="Terminal.Color.Ink">#FFB627</Color>
-    <Color x:Key="Terminal.Color.InkDim">#C18A1E</Color>
-    <Color x:Key="Terminal.Color.Background">#110C03</Color>
-    <Color x:Key="Terminal.Color.Track">#353029</Color>
-    <Color x:Key="Terminal.Color.Surface">#2E2921</Color>
-    <Color x:Key="Terminal.Color.SurfaceHover">#4F4B44</Color>
-
-    <SolidColorBrush x:Key="Terminal.Brush.Ink" Color="{StaticResource Terminal.Color.Ink}" />
-    <SolidColorBrush x:Key="Terminal.Brush.InkDim" Color="{StaticResource Terminal.Color.InkDim}" />
-    <SolidColorBrush x:Key="Terminal.Brush.Background" Color="{StaticResource Terminal.Color.Background}" />
-    <SolidColorBrush x:Key="Terminal.Brush.Track" Color="{StaticResource Terminal.Color.Track}" />
-    <SolidColorBrush x:Key="Terminal.Brush.Surface" Color="{StaticResource Terminal.Color.Surface}" />
-    <SolidColorBrush x:Key="Terminal.Brush.SurfaceHover" Color="{StaticResource Terminal.Color.SurfaceHover}" />
-    <SolidColorBrush
-        x:Key="Terminal.Brush.Overlay"
-        Opacity="0.8"
-        Color="{StaticResource Terminal.Color.Background}" />
 
     <FontFamily x:Key="Terminal.Font">/InputCounter;component/Assets/Fonts/#IBM Plex Mono, Consolas, Courier New</FontFamily>
     <FontFamily x:Key="Terminal.Font.Japanese">MS Gothic, Yu Gothic UI, Meiryo</FontFamily>
-
-    <!--  Slanted segments of the progress bar. The two shapes form one seamless tile, which is scaled to 8 x 14  -->
-    <GeometryGroup x:Key="Terminal.Geometry.Segments" FillRule="Nonzero">
-        <PathGeometry Figures="M 11,0 L 11,14.545 L 8,20 L 0,20 Z" />
-        <PathGeometry Figures="M 0,0 L 8,0 L 0,14.545 Z" />
-    </GeometryGroup>
-
-    <DrawingBrush
-        x:Key="Terminal.Brush.SegmentsInk"
-        TileMode="Tile"
-        Viewport="0,0,8,14"
-        ViewportUnits="Absolute">
-        <DrawingBrush.Drawing>
-            <GeometryDrawing Brush="{StaticResource Terminal.Brush.Ink}" Geometry="{StaticResource Terminal.Geometry.Segments}" />
-        </DrawingBrush.Drawing>
-    </DrawingBrush>
-
-    <DrawingBrush
-        x:Key="Terminal.Brush.SegmentsTrack"
-        TileMode="Tile"
-        Viewport="0,0,8,14"
-        ViewportUnits="Absolute">
-        <DrawingBrush.Drawing>
-            <GeometryDrawing Brush="{StaticResource Terminal.Brush.Track}" Geometry="{StaticResource Terminal.Geometry.Segments}" />
-        </DrawingBrush.Drawing>
-    </DrawingBrush>
-
-    <!--  Hazard stripes of the divider (tile is scaled to 14 x 8)  -->
-    <DrawingBrush
-        x:Key="Terminal.Brush.Hazard"
-        TileMode="Tile"
-        Viewport="0,0,14,8"
-        ViewportUnits="Absolute">
-        <DrawingBrush.Drawing>
-            <GeometryDrawing Brush="{StaticResource Terminal.Brush.Ink}">
-                <GeometryDrawing.Geometry>
-                    <GeometryGroup FillRule="Nonzero">
-                        <PathGeometry Figures="M 12,0 L 20,0 L 20,2 L 10,12 L 0,12 Z" />
-                        <PathGeometry Figures="M 0,0 L 2,0 L 0,2 Z" />
-                    </GeometryGroup>
-                </GeometryDrawing.Geometry>
-            </GeometryDrawing>
-        </DrawingBrush.Drawing>
-    </DrawingBrush>
 
     <!--  Scan lines, which are placed over the complete window (tile 1 x 3)  -->
     <DrawingBrush
@@ -104,7 +43,7 @@
         x:Key="Terminal.Text.Dim"
         BasedOn="{StaticResource Terminal.Text}"
         TargetType="{x:Type TextBlock}">
-        <Setter Property="Foreground" Value="{StaticResource Terminal.Brush.InkDim}" />
+        <Setter Property="Foreground" Value="{DynamicResource Terminal.Brush.InkDim}" />
     </Style>
 
     <Style
@@ -114,6 +53,22 @@
         <Setter Property="FontFamily" Value="{StaticResource Terminal.Font.Japanese}" />
     </Style>
 
+    <!--  Links. They are inverted when the mouse is over them or when they have the focus  -->
+    <Style TargetType="{x:Type Hyperlink}">
+        <Setter Property="Foreground" Value="{DynamicResource Terminal.Brush.Ink}" />
+        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+        <Style.Triggers>
+            <Trigger Property="IsMouseOver" Value="True">
+                <Setter Property="Background" Value="{DynamicResource Terminal.Brush.Ink}" />
+                <Setter Property="Foreground" Value="{DynamicResource Terminal.Brush.Background}" />
+            </Trigger>
+            <Trigger Property="IsKeyboardFocused" Value="True">
+                <Setter Property="Background" Value="{DynamicResource Terminal.Brush.Ink}" />
+                <Setter Property="Foreground" Value="{DynamicResource Terminal.Brush.Background}" />
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+
     <!--  Read only values. A text box is used, so that the values can be selected and copied  -->
     <Style x:Key="Terminal.Value" TargetType="{x:Type TextBox}">
         <Setter Property="IsReadOnly" Value="True" />
@@ -121,8 +76,8 @@
         <Setter Property="Margin" Value="-2,0" />
         <Setter Property="Padding" Value="0" />
         <Setter Property="Background" Value="Transparent" />
-        <Setter Property="Foreground" Value="{StaticResource Terminal.Brush.Ink}" />
-        <Setter Property="SelectionBrush" Value="{StaticResource Terminal.Brush.Ink}" />
+        <Setter Property="Foreground" Value="{DynamicResource Terminal.Brush.Ink}" />
+        <Setter Property="SelectionBrush" Value="{DynamicResource Terminal.Brush.Ink}" />
         <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="HorizontalAlignment" Value="Right" />
         <Setter Property="VerticalAlignment" Value="Center" />
@@ -152,16 +107,16 @@
         x:Key="Terminal.Value.Dim"
         BasedOn="{StaticResource Terminal.Value}"
         TargetType="{x:Type TextBox}">
-        <Setter Property="Foreground" Value="{StaticResource Terminal.Brush.InkDim}" />
+        <Setter Property="Foreground" Value="{DynamicResource Terminal.Brush.InkDim}" />
         <Setter Property="FontWeight" Value="Normal" />
     </Style>
 
     <!--  Command line input  -->
     <Style x:Key="Terminal.CommandLine" TargetType="{x:Type TextBox}">
         <Setter Property="Background" Value="Transparent" />
-        <Setter Property="Foreground" Value="{StaticResource Terminal.Brush.Ink}" />
-        <Setter Property="CaretBrush" Value="{StaticResource Terminal.Brush.Ink}" />
-        <Setter Property="SelectionBrush" Value="{StaticResource Terminal.Brush.Ink}" />
+        <Setter Property="Foreground" Value="{DynamicResource Terminal.Brush.Ink}" />
+        <Setter Property="CaretBrush" Value="{DynamicResource Terminal.Brush.Ink}" />
+        <Setter Property="SelectionBrush" Value="{DynamicResource Terminal.Brush.Ink}" />
         <Setter Property="FocusVisualStyle" Value="{x:Null}" />
         <Setter Property="MaxLength" Value="40" />
         <Setter Property="Template">
@@ -204,8 +159,8 @@
         <Setter Property="Height" Value="20" />
         <Setter Property="IsTabStop" Value="False" />
         <Setter Property="FontWeight" Value="SemiBold" />
-        <Setter Property="Foreground" Value="{StaticResource Terminal.Brush.Background}" />
-        <Setter Property="Background" Value="{StaticResource Terminal.Brush.Ink}" />
+        <Setter Property="Foreground" Value="{DynamicResource Terminal.Brush.Background}" />
+        <Setter Property="Background" Value="{DynamicResource Terminal.Brush.Ink}" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="{x:Type HeaderedContentControl}">
@@ -242,8 +197,8 @@
     <Style TargetType="{x:Type ProgressBar}">
         <Setter Property="Height" Value="14" />
         <Setter Property="Minimum" Value="0" />
-        <Setter Property="Background" Value="{StaticResource Terminal.Brush.SegmentsTrack}" />
-        <Setter Property="Foreground" Value="{StaticResource Terminal.Brush.SegmentsInk}" />
+        <Setter Property="Background" Value="{DynamicResource Terminal.Brush.SegmentsTrack}" />
+        <Setter Property="Foreground" Value="{DynamicResource Terminal.Brush.SegmentsInk}" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="{x:Type ProgressBar}">
@@ -253,7 +208,7 @@
                         <Border
                             x:Name="PART_Indicator"
                             HorizontalAlignment="Left"
-                            Background="{StaticResource Terminal.Brush.Background}">
+                            Background="{DynamicResource Terminal.Brush.Background}">
                             <Rectangle Fill="{TemplateBinding Foreground}" />
                         </Border>
                     </Grid>
@@ -266,8 +221,8 @@
     <Style TargetType="{x:Type Button}">
         <Setter Property="Width" Value="88" />
         <Setter Property="Height" Value="28" />
-        <Setter Property="Background" Value="{StaticResource Terminal.Brush.Surface}" />
-        <Setter Property="Foreground" Value="{StaticResource Terminal.Brush.Ink}" />
+        <Setter Property="Background" Value="{DynamicResource Terminal.Brush.Surface}" />
+        <Setter Property="Foreground" Value="{DynamicResource Terminal.Brush.Ink}" />
         <Setter Property="FocusVisualStyle" Value="{x:Null}" />
         <Setter Property="Template">
             <Setter.Value>
@@ -285,15 +240,15 @@
                     </Grid>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="Shape" Property="Fill" Value="{StaticResource Terminal.Brush.SurfaceHover}" />
+                            <Setter TargetName="Shape" Property="Fill" Value="{DynamicResource Terminal.Brush.SurfaceHover}" />
                         </Trigger>
                         <Trigger Property="IsKeyboardFocused" Value="True">
-                            <Setter TargetName="Shape" Property="Stroke" Value="{StaticResource Terminal.Brush.Ink}" />
+                            <Setter TargetName="Shape" Property="Stroke" Value="{DynamicResource Terminal.Brush.Ink}" />
                             <Setter TargetName="Shape" Property="StrokeThickness" Value="1" />
                         </Trigger>
                         <Trigger Property="IsPressed" Value="True">
-                            <Setter TargetName="Shape" Property="Fill" Value="{StaticResource Terminal.Brush.Ink}" />
-                            <Setter Property="Foreground" Value="{StaticResource Terminal.Brush.Background}" />
+                            <Setter TargetName="Shape" Property="Fill" Value="{DynamicResource Terminal.Brush.Ink}" />
+                            <Setter Property="Foreground" Value="{DynamicResource Terminal.Brush.Background}" />
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -305,7 +260,7 @@
     <Style x:Key="Terminal.CaptionButton" TargetType="{x:Type Button}">
         <Setter Property="Width" Value="40" />
         <Setter Property="Background" Value="Transparent" />
-        <Setter Property="Foreground" Value="{StaticResource Terminal.Brush.Ink}" />
+        <Setter Property="Foreground" Value="{DynamicResource Terminal.Brush.Ink}" />
         <Setter Property="Focusable" Value="False" />
         <Setter Property="WindowChrome.IsHitTestVisibleInChrome" Value="True" />
         <Setter Property="Template">
@@ -316,7 +271,7 @@
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="Root" Property="Background" Value="{StaticResource Terminal.Brush.SurfaceHover}" />
+                            <Setter TargetName="Root" Property="Background" Value="{DynamicResource Terminal.Brush.SurfaceHover}" />
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -327,7 +282,7 @@
     <!--  Check box, which is shown as "[ ]" or "[x]"  -->
     <Style TargetType="{x:Type CheckBox}">
         <Setter Property="Height" Value="28" />
-        <Setter Property="Foreground" Value="{StaticResource Terminal.Brush.Ink}" />
+        <Setter Property="Foreground" Value="{DynamicResource Terminal.Brush.Ink}" />
         <Setter Property="FocusVisualStyle" Value="{x:Null}" />
         <Setter Property="Template">
             <Setter.Value>
@@ -353,8 +308,8 @@
                             <Setter TargetName="Mark" Property="Text" Value="[x]" />
                         </Trigger>
                         <Trigger Property="IsKeyboardFocused" Value="True">
-                            <Setter TargetName="Mark" Property="Background" Value="{StaticResource Terminal.Brush.Ink}" />
-                            <Setter TargetName="Mark" Property="Foreground" Value="{StaticResource Terminal.Brush.Background}" />
+                            <Setter TargetName="Mark" Property="Background" Value="{DynamicResource Terminal.Brush.Ink}" />
+                            <Setter TargetName="Mark" Property="Foreground" Value="{DynamicResource Terminal.Brush.Background}" />
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -375,7 +330,7 @@
                         </Grid.RowDefinitions>
                         <Border
                             Grid.Row="0"
-                            BorderBrush="{StaticResource Terminal.Brush.Ink}"
+                            BorderBrush="{DynamicResource Terminal.Brush.Ink}"
                             BorderThickness="0,0,0,1">
                             <TabPanel
                                 x:Name="HeaderPanel"
@@ -396,7 +351,7 @@
     </Style>
 
     <Style TargetType="{x:Type TabItem}">
-        <Setter Property="Foreground" Value="{StaticResource Terminal.Brush.Ink}" />
+        <Setter Property="Foreground" Value="{DynamicResource Terminal.Brush.Ink}" />
         <Setter Property="FocusVisualStyle" Value="{x:Null}" />
         <Setter Property="Template">
             <Setter.Value>
@@ -415,15 +370,15 @@
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="Root" Property="Background" Value="{StaticResource Terminal.Brush.Surface}" />
+                            <Setter TargetName="Root" Property="Background" Value="{DynamicResource Terminal.Brush.Surface}" />
                         </Trigger>
                         <Trigger Property="IsSelected" Value="True">
-                            <Setter TargetName="Root" Property="Background" Value="{StaticResource Terminal.Brush.Ink}" />
-                            <Setter TargetName="HeaderContent" Property="TextElement.Foreground" Value="{StaticResource Terminal.Brush.Background}" />
+                            <Setter TargetName="Root" Property="Background" Value="{DynamicResource Terminal.Brush.Ink}" />
+                            <Setter TargetName="HeaderContent" Property="TextElement.Foreground" Value="{DynamicResource Terminal.Brush.Background}" />
                             <Setter TargetName="HeaderContent" Property="TextElement.FontWeight" Value="SemiBold" />
                         </Trigger>
                         <Trigger Property="IsKeyboardFocused" Value="True">
-                            <Setter TargetName="Root" Property="BorderBrush" Value="{StaticResource Terminal.Brush.InkDim}" />
+                            <Setter TargetName="Root" Property="BorderBrush" Value="{DynamicResource Terminal.Brush.InkDim}" />
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -449,10 +404,10 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="{x:Type Thumb}">
-                    <Border x:Name="Root" Background="{StaticResource Terminal.Brush.InkDim}" />
+                    <Border x:Name="Root" Background="{DynamicResource Terminal.Brush.InkDim}" />
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="Root" Property="Background" Value="{StaticResource Terminal.Brush.Ink}" />
+                            <Setter TargetName="Root" Property="Background" Value="{DynamicResource Terminal.Brush.Ink}" />
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -461,7 +416,7 @@
     </Style>
 
     <ControlTemplate x:Key="Terminal.ScrollBar.Vertical" TargetType="{x:Type ScrollBar}">
-        <Grid Background="{StaticResource Terminal.Brush.Surface}">
+        <Grid Background="{DynamicResource Terminal.Brush.Surface}">
             <Track x:Name="PART_Track" IsDirectionReversed="True">
                 <Track.DecreaseRepeatButton>
                     <RepeatButton Command="ScrollBar.PageUpCommand" Style="{StaticResource Terminal.ScrollBar.PageButton}" />
@@ -477,7 +432,7 @@
     </ControlTemplate>
 
     <ControlTemplate x:Key="Terminal.ScrollBar.Horizontal" TargetType="{x:Type ScrollBar}">
-        <Grid Background="{StaticResource Terminal.Brush.Surface}">
+        <Grid Background="{DynamicResource Terminal.Brush.Surface}">
             <Track x:Name="PART_Track">
                 <Track.DecreaseRepeatButton>
                     <RepeatButton Command="ScrollBar.PageLeftCommand" Style="{StaticResource Terminal.ScrollBar.PageButton}" />
@@ -521,7 +476,7 @@
     </Style>
 
     <Style TargetType="{x:Type DataGridColumnHeader}">
-        <Setter Property="Foreground" Value="{StaticResource Terminal.Brush.Ink}" />
+        <Setter Property="Foreground" Value="{DynamicResource Terminal.Brush.Ink}" />
         <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="Template">
             <Setter.Value>
@@ -531,7 +486,7 @@
                             x:Name="Root"
                             Padding="6,4"
                             Background="Transparent"
-                            BorderBrush="{StaticResource Terminal.Brush.Ink}"
+                            BorderBrush="{DynamicResource Terminal.Brush.Ink}"
                             BorderThickness="0,0,0,2">
                             <StackPanel Orientation="Horizontal">
                                 <ContentPresenter VerticalAlignment="Center" />
@@ -555,7 +510,7 @@
                     </Grid>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="Root" Property="Background" Value="{StaticResource Terminal.Brush.Surface}" />
+                            <Setter TargetName="Root" Property="Background" Value="{DynamicResource Terminal.Brush.Surface}" />
                         </Trigger>
                         <Trigger Property="SortDirection" Value="Ascending">
                             <Setter TargetName="SortArrow" Property="Visibility" Value="Visible" />
@@ -571,7 +526,7 @@
     </Style>
 
     <Style TargetType="{x:Type DataGridCell}">
-        <Setter Property="Foreground" Value="{StaticResource Terminal.Brush.Ink}" />
+        <Setter Property="Foreground" Value="{DynamicResource Terminal.Brush.Ink}" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="{x:Type DataGridCell}">
@@ -583,8 +538,8 @@
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsSelected" Value="True">
-                            <Setter TargetName="Root" Property="Background" Value="{StaticResource Terminal.Brush.Ink}" />
-                            <Setter Property="Foreground" Value="{StaticResource Terminal.Brush.Background}" />
+                            <Setter TargetName="Root" Property="Background" Value="{DynamicResource Terminal.Brush.Ink}" />
+                            <Setter Property="Foreground" Value="{DynamicResource Terminal.Brush.Background}" />
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -596,7 +551,7 @@
         <Setter Property="Background" Value="Transparent" />
         <Style.Triggers>
             <Trigger Property="IsMouseOver" Value="True">
-                <Setter Property="Background" Value="{StaticResource Terminal.Brush.Surface}" />
+                <Setter Property="Background" Value="{DynamicResource Terminal.Brush.Surface}" />
             </Trigger>
         </Style.Triggers>
     </Style>
@@ -606,21 +561,21 @@
         <Setter Property="CanUserAddRows" Value="False" />
         <Setter Property="CanUserDeleteRows" Value="False" />
         <Setter Property="Background" Value="Transparent" />
-        <Setter Property="Foreground" Value="{StaticResource Terminal.Brush.Ink}" />
+        <Setter Property="Foreground" Value="{DynamicResource Terminal.Brush.Ink}" />
         <Setter Property="BorderThickness" Value="0" />
         <Setter Property="GridLinesVisibility" Value="Horizontal" />
         <Setter Property="HeadersVisibility" Value="Column" />
-        <Setter Property="HorizontalGridLinesBrush" Value="{StaticResource Terminal.Brush.Track}" />
+        <Setter Property="HorizontalGridLinesBrush" Value="{DynamicResource Terminal.Brush.Track}" />
     </Style>
 
     <!--  Window  -->
     <Style x:Key="Terminal.Window" TargetType="{x:Type controls:TerminalWindow}">
-        <Setter Property="Background" Value="{StaticResource Terminal.Brush.Background}" />
-        <Setter Property="BorderBrush" Value="{StaticResource Terminal.Brush.Ink}" />
+        <Setter Property="Background" Value="{DynamicResource Terminal.Brush.Background}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Terminal.Brush.Ink}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="FontFamily" Value="{StaticResource Terminal.Font}" />
         <Setter Property="FontSize" Value="12" />
-        <Setter Property="Foreground" Value="{StaticResource Terminal.Brush.Ink}" />
+        <Setter Property="Foreground" Value="{DynamicResource Terminal.Brush.Ink}" />
         <Setter Property="SnapsToDevicePixels" Value="True" />
         <Setter Property="UseLayoutRounding" Value="True" />
         <Setter Property="WindowChrome.WindowChrome">
@@ -672,7 +627,7 @@
                                         ToolTip="Close">
                                         <Path
                                             Data="M 1,1 L 11,11 M 11,1 L 1,11"
-                                            Stroke="{StaticResource Terminal.Brush.Ink}"
+                                            Stroke="{DynamicResource Terminal.Brush.Ink}"
                                             StrokeThickness="1" />
                                     </Button>
                                     <Button
@@ -683,7 +638,7 @@
                                         ToolTip="Maximize">
                                         <Path
                                             Data="M 1.5,1.5 H 10.5 V 10.5 H 1.5 Z"
-                                            Stroke="{StaticResource Terminal.Brush.Ink}"
+                                            Stroke="{DynamicResource Terminal.Brush.Ink}"
                                             StrokeThickness="1" />
                                     </Button>
                                     <Button
@@ -695,7 +650,7 @@
                                         Visibility="Collapsed">
                                         <Path
                                             Data="M 1.5,3.5 H 8.5 V 10.5 H 1.5 Z M 3.5,3.5 V 1.5 H 10.5 V 8.5 H 8.5"
-                                            Stroke="{StaticResource Terminal.Brush.Ink}"
+                                            Stroke="{DynamicResource Terminal.Brush.Ink}"
                                             StrokeThickness="1" />
                                     </Button>
                                     <Button
@@ -706,7 +661,7 @@
                                         ToolTip="Minimize">
                                         <Path
                                             Data="M 1,6.5 H 11"
-                                            Stroke="{StaticResource Terminal.Brush.Ink}"
+                                            Stroke="{DynamicResource Terminal.Brush.Ink}"
                                             StrokeThickness="1" />
                                     </Button>
 
@@ -718,13 +673,13 @@
                                         VerticalAlignment="Center"
                                         Data="M0,0h2v18h-2z M4,0h1v18h-1z M7,0h4v18h-4z M13,0h1v18h-1z M16,0h2v18h-2z M21,0h1v18h-1z M24,0h3v18h-3z M29,0h1v18h-1z M32,0h1v18h-1z M35,0h4v18h-4z M41,0h2v18h-2z M45,0h1v18h-1z M49,0h1v18h-1z M52,0h3v18h-3z M57,0h2v18h-2z M61,0h1v18h-1z M64,0h4v18h-4z M71,0h1v18h-1z M74,0h2v18h-2z M78,0h1v18h-1z M81,0h3v18h-3z M86,0h1v18h-1z M89,0h3v18h-3z"
                                         DockPanel.Dock="Right"
-                                        Fill="{StaticResource Terminal.Brush.Ink}"
+                                        Fill="{DynamicResource Terminal.Brush.Ink}"
                                         Stretch="Fill" />
                                     <TextBlock
                                         Margin="0,0,10,0"
                                         DockPanel.Dock="Right"
                                         FontSize="14"
-                                        Foreground="{StaticResource Terminal.Brush.Ink}"
+                                        Foreground="{DynamicResource Terminal.Brush.Ink}"
                                         Style="{StaticResource Terminal.Text.Japanese}"
                                         Text="入力計数" />
                                 </DockPanel>
@@ -746,7 +701,7 @@
                             </AdornerDecorator>
 
                             <!--  Dialog (progress / error), see ViewModelBase.Dialog  -->
-                            <Border Grid.Row="1" Background="{StaticResource Terminal.Brush.Overlay}">
+                            <Border Grid.Row="1" Background="{DynamicResource Terminal.Brush.Overlay}">
                                 <Border.Style>
                                     <Style TargetType="{x:Type Border}">
                                         <Setter Property="Visibility" Value="Visible" />
@@ -763,8 +718,8 @@
                                     Margin="17"
                                     HorizontalAlignment="Center"
                                     VerticalAlignment="Center"
-                                    Background="{StaticResource Terminal.Brush.Background}"
-                                    BorderBrush="{StaticResource Terminal.Brush.Ink}"
+                                    Background="{DynamicResource Terminal.Brush.Background}"
+                                    BorderBrush="{DynamicResource Terminal.Brush.Ink}"
                                     BorderThickness="1">
                                     <StackPanel Margin="12">
                                         <HeaderedContentControl Header="{Binding Dialog.Title}" Style="{StaticResource Terminal.SectionHeader}" />

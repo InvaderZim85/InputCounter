@@ -1,4 +1,5 @@
 ﻿using InputCounter.Common;
+using InputCounter.Common.Services;
 using InputCounter.Data;
 using InputCounter.Ui.View;
 
@@ -34,6 +35,12 @@ public partial class App : Application
             Log.Information("Version: {version}", Helper.GetVersion());
             
             await DatabaseInitializer.InitializeAsync();
+
+            // Has to be done before the first setting is used
+            var settingsService = new SettingsService();
+            settingsService.Upgrade();
+
+            new ThemeService().Apply(settingsService.Theme);
 
             _mainWindow = new MainWindow();
 

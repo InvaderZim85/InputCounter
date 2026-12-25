@@ -142,5 +142,11 @@ internal sealed partial class MainWindowProperties : ObservableObject
     [ObservableProperty]
     public partial string ClockText { get; set; } = DateTime.Now.ToString("HH:mm:ss", CultureInfo.InvariantCulture);
 
+    /// <summary>
+    /// Gets or sets the informational message displayed in the main window.
+    /// </summary>
+    [ObservableProperty]
+    public partial string InfoMessage { get; set; } = string.Empty;
+
     #endregion
 }

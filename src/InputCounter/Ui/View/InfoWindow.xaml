@@ -27,7 +27,7 @@
 
         <StackPanel Grid.Row="0" Margin="17,10,17,0">
             <TextBlock Height="17" Margin="0,0,0,4">
-                <Run Foreground="{StaticResource Terminal.Brush.InkDim}" Text="C:\&gt;" /><Run Text=" inputcounter information" />
+                <Run Foreground="{DynamicResource Terminal.Brush.InkDim}" Text="C:\&gt;" /><Run Text=" inputcounter information" />
             </TextBlock>
 
             <!--  Divider  -->
@@ -36,17 +36,17 @@
                     Height="1"
                     Margin="203,0,0,0"
                     VerticalAlignment="Bottom"
-                    Fill="{StaticResource Terminal.Brush.Ink}" />
+                    Fill="{DynamicResource Terminal.Brush.Ink}" />
                 <Polygon
                     HorizontalAlignment="Left"
-                    Fill="{StaticResource Terminal.Brush.Hazard}"
+                    Fill="{DynamicResource Terminal.Brush.Hazard}"
                     Points="0,0 210,0 202,8 0,8" />
                 <Rectangle
                     Width="34"
                     Height="3"
                     HorizontalAlignment="Right"
                     VerticalAlignment="Bottom"
-                    Fill="{StaticResource Terminal.Brush.Ink}" />
+                    Fill="{DynamicResource Terminal.Brush.Ink}" />
             </Grid>
 
             <!--  Information  -->
@@ -156,7 +156,7 @@
         <!--  Footer  -->
         <Border
             Grid.Row="1"
-            BorderBrush="{StaticResource Terminal.Brush.Ink}"
+            BorderBrush="{DynamicResource Terminal.Brush.Ink}"
             BorderThickness="0,1,0,0">
             <Button
                 Margin="17,5"
